@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "sanity dev",
     "build": "sanity build"
@@ -13,5 +15,17 @@
     "react-dom": "^19.2.2",
     "sanity": "6.26.0",
     "styled-components": "^6.1.15"
+  },
+  "overrides": {
+    "@module-federation/dts-plugin@2.9.4": {
+      "ws": "8.23.1"
+    },
+    "@oclif/core@4.14.0": {
+      "minimatch": "11.0.10"
+    },
+    "@vercel/frameworks@3.29.0": {
+      "js-yaml": "3.15.2",
+      "smol-toml": "1.9.1"
+    }
   }
 }
