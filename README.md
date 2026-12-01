@@ -2,7 +2,7 @@
 
 Compare a League of Legends solo-queue rank with a Valorant competitive rank by finding the same position in each game's player distribution. In the June 2026 snapshot, for example, the midpoint of **League Gold II** is in the **top 42.2%** of its ladder. That position falls inside **Valorant Gold 3**. The result describes two populations. It cannot predict how well an individual would play the other game.
 
-[Desktop screenshot](docs/images/after-desktop.png) · [Mobile screenshot](docs/images/after-mobile.png) · [Original interface](docs/images/before.png)
+[Open the live Vercel staging demo](https://lol2val-converter-stuartmolnars-projects.vercel.app/) · [Desktop screenshot](docs/images/after-desktop.png) · [Mobile screenshot](docs/images/after-mobile.png) · [Original interface](docs/images/before.png)
 
 ## Run the converter
 
@@ -42,6 +42,8 @@ Sanity Studio provides one **Converter page** document with two required text fi
 To demonstrate the workflow, change the introduction in Studio, refresh the converter while the draft is open, then publish and refresh again. Only the final refresh should show the new introduction. The walkthrough covers editor sign-in, CORS, setup and troubleshooting. [Publishing walkthrough](docs/publishing.md)
 
 ## Deployment
+
+On December 1, 2026, the server-rendered rebuild was deployed to the existing `lol2val-converter` Vercel project with the explicit staging target. The staging URL returned HTTP 200 without sign-in and rank swapping worked in the browser. It currently uses bundled editorial copy. The original production alias continued to serve the legacy page.
 
 For the server-rendered application, use the Next.js preset on Vercel, select `frontend/` as the project root and use Node.js 24.x. Set the two optional frontend Sanity identifiers for each environment that should read published copy. A preview deployment lets a reviewer test the branch before a production release. A separate owner-only [staging preview](https://stuart-rank-atlas-preview.stuartmolnar.chatgpt.site/) serves a static export of the converter with bundled copy. Use the server-rendered application for the publishing walkthrough.
 
