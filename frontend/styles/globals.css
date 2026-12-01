@@ -68,7 +68,7 @@ a:hover { text-decoration: underline; text-underline-offset: .25em; }
 .panel-label svg { color: #b9bec7; }
 .field-label { color: #d8dbdf; font-size: .875rem; font-weight: 550; margin-bottom: .38rem; }
 .game-fieldset { margin-block: 1.35rem 1rem; }
-.game-button { min-height: 2.8rem; padding: .4rem .6rem; border-color: #414650; color: #d9dce1; background: #22252c; font-size: .92rem; font-weight: 680; cursor: pointer; text-align: center; }
+.game-button { height: 100%; min-height: 2.8rem; padding: .4rem .6rem; border-color: #414650; color: #d9dce1; background: #22252c; font-size: .92rem; font-weight: 680; cursor: pointer; text-align: center; }
 .game-choice input:checked + span { color: #172012; background: var(--color-lime); border-color: var(--color-lime); }
 .game-choice input:not(:checked) + span:hover { background: #31353c; border-color: #6a707d; }
 .game-choice input:disabled + span, .rank-input select:disabled { opacity: .55; cursor: not-allowed; }
