@@ -34,10 +34,12 @@ The tables capture **June 2026**, across regions, with 31 League divisions and 2
 
 Sanity Studio provides one **Converter page** document with two required text fields. Each page request reads its published values from a public dataset, bypassing the data cache. A refresh picks up a published edit once it reaches Sanity's query index. An unavailable CMS falls back to bundled copy so players can still use the converter.
 
+To edit Rank Atlas, run `npm ci` and `npm run dev` from `studio/`. Open the local URL it prints and sign in with the GitHub account you use for Sanity. The Studio opens project `23v3fv2n`, dataset `production`, by default.
+
 | Environment | Configuration |
 | --- | --- |
 | `frontend/.env.local` | `SANITY_PROJECT_ID` and `SANITY_DATASET` enable published reads. Omit both to use bundled copy. |
-| `studio/.env.local` | `SANITY_STUDIO_PROJECT_ID` and `SANITY_STUDIO_DATASET` select the same project and dataset for editing. |
+| `studio/.env.local` | Optional. Set `SANITY_STUDIO_PROJECT_ID` and `SANITY_STUDIO_DATASET` to edit a different project or dataset. |
 
 To demonstrate the workflow, change the introduction in Studio, refresh the converter while the draft is open, then publish and refresh again. Only the final refresh should show the new introduction. The walkthrough covers editor sign-in, CORS, setup and troubleshooting. [Publishing walkthrough](docs/publishing.md)
 
@@ -49,7 +51,7 @@ For the server-rendered application, use the Next.js preset on Vercel, select `f
 
 ## Verification and release status
 
-On December 1, 2026, all nine frontend tests passed on Node.js 24.22.3. Seven calculation tests cover both directions, all 56 divisions, boundary ties, invalid data and display rounding. Two editorial tests exercise changing published responses and fallback paths with test fixtures. The Studio production bundle built with an example project ID. A live edit and publication still requires editor access to a real Sanity dataset. The production Next.js build and strict TypeScript check passed.
+On December 1, 2026, all nine frontend tests passed on Node.js 24.22.3. Seven calculation tests cover both directions, all 56 divisions, boundary ties, invalid data and display rounding. Two editorial tests exercise changing published responses and fallback paths with test fixtures. The Studio production bundle built with the Rank Atlas project ID. Verification of a live edit awaits the first publication by a Rank Atlas editor. The production Next.js build and strict TypeScript check passed.
 
 In Chromium, all 56 selectable divisions produced the target rank and displayed midpoint expected by a separate decimal calculation. The browser checks also exercised swapping, clearing a selection, the skip link and keyboard-only controls. Screenshots captured the original live app at 1440 × 1000, the rebuilt page at 1440 × 1000 and a full mobile page with a 390 × 844 viewport. Checks at 320, 390 and 768 pixels found no horizontal overflow. Five automated accessibility scans found zero WCAG A/AA violations under the selected rules. Text over artwork and gradients required additional contrast checks. The lowest measured ratio for normal text in those checks was 4.97:1. Screen-reader usability has not been tested with users.
 

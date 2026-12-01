@@ -2,26 +2,23 @@
 
 An editor can change the introduction under the main heading and the note in the methodology section. Studio opens a single **Converter page** document. Its fixed ID is `converterPage`. The schema requires both fields and caps their length to fit the page. Rank distributions and calculations stay in the application.
 
-## Create your first Sanity project
+## Open the Rank Atlas Studio
 
-Sign up or sign in to [Sanity Manage](https://www.sanity.io/manage) on your own computer. Create a project named **Ranked Converter**. Within that project, open **Datasets** and create a public dataset named `production` if the wizard did not already create one. The project ID is shown in the project settings. This dataset will hold only the page's two public text fields.
-
-You can also create the project with the official CLI. Run these commands from a terminal on your computer, where the sign-in callback can open in the same browser. Select your own account or organization if prompted.
+The Studio in this repository opens the **Rank Atlas** project (`23v3fv2n`) and its public `production` dataset by default. From the repository root run these commands.
 
 ```sh
-npx --yes --package=sanity@6.26.0 sanity login
-npx --yes --package=sanity@6.26.0 sanity projects create "Ranked Converter" --dataset production --dataset-visibility public
+cd studio
+npm ci
+npm run dev
 ```
 
-Choose either the dashboard or CLI creation process once. Afterward, the project ID and dataset name are enough to configure the public reader. Keep the editor sign-in in your browser.
+Open the address printed in the terminal (normally `http://localhost:3333`). Sign in with the GitHub account you used to create the Sanity project. Open **Converter page** to edit the site introduction (15–180 characters) and methodology note (30–420 characters).
 
-## Connect a public dataset
+## Use Sanity with a local frontend or a fork
 
-1. Open the project in [Sanity Manage](https://www.sanity.io/manage) and copy its project ID and public dataset name. Use an account with permission to publish documents there.
-2. Copy `studio/.env.example` to `studio/.env.local`. Enter the project ID as `SANITY_STUDIO_PROJECT_ID` and the dataset name as `SANITY_STUDIO_DATASET`.
-3. Copy `frontend/.env.example` to `frontend/.env.local`. Use the same values for `SANITY_PROJECT_ID` and `SANITY_DATASET`. For a deployed Next.js site, also set these two variables in its hosting environment. Restart the frontend after changing configuration.
-4. In the Sanity project's **Settings → API → CORS origins**, add the exact Studio development origin (normally `http://localhost:3333`) with **Allow credentials**. A separately hosted Studio needs its own exact origin. The public Next.js page reads content on the server.
-5. From `studio/`, run `npm ci` followed by `npm run dev`. Open the URL printed by Studio and sign in with your editor account. From `frontend/` in another terminal, run `npm ci` followed by `npm run dev` and open the converter.
+1. To see Rank Atlas edits in your own local converter, copy `frontend/.env.example` to `frontend/.env.local`. Set `SANITY_PROJECT_ID=23v3fv2n` and `SANITY_DATASET=production`. From `frontend/` in a second terminal, run `npm ci` followed by `npm run dev`. Restart an already-running frontend after changing its configuration.
+2. To use your own Sanity project in a fork, choose its public dataset in [Sanity Manage](https://www.sanity.io/manage). Copy `studio/.env.example` to `studio/.env.local`, then enter your own `SANITY_STUDIO_PROJECT_ID` and `SANITY_STUDIO_DATASET`. Set the same project ID and dataset for the frontend using the names in step 1. Restart both apps.
+3. If Studio prompts you to add a CORS origin, allow its exact origin with credentials in the project's API settings. A separately hosted Studio needs its own exact origin. The public Next.js page reads content on the server.
 
 The browser authenticates the editor when they sign in to Studio. The public site makes an anonymous read, so these environment variables contain project and dataset identifiers only.
 
