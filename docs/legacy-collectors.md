@@ -11,4 +11,6 @@ The documented setup used Azure resource group `ranked-converter-rg` in `eastus`
 
 The collector processes read `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` from their runtime environment. The code expects `tier` as the upsert conflict key and writes `rank_percentile`, `cumulative_percentile` and `updated_at`. The update timestamp records the collection run, which can differ from the source's measurement period. A service-role key belongs in the collector's secret configuration, outside frontend and Studio environments.
 
+To check the standalone Valorant collector locally, run `npm ci`, `npm run build`, then `npm start -- --check` in `valorant_data/`. This reads the latest dated Esports Tales table using Puppeteer and logs the division count without connecting to Supabase. The Sanity worker separately reads VStats for current regional counts and Esports Tales for historical global snapshots.
+
 The repository documents the intended infrastructure. Azure job state, deployed image contents and the operational database schema have not been verified. The legacy League collector's North America population also differs from the rebuild's all-region snapshot.

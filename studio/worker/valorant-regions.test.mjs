@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {gzipSync} from 'node:zlib'
 import {collectValorantRegion} from './valorant-regions.mjs'
 
 const actId = '12345678-abcd-1234-abcd-abcdef098765'
@@ -16,8 +17,8 @@ function responses(changes = {}) {
     calls.push(new URL(url))
     if (calls.length === 1) return new Response(changes.html ?? html, {headers: {'content-type': 'text/html'}})
     if (calls.length === 2) return new Response(changes.script ?? script, {headers: {'content-type': 'text/javascript'}})
-    return new Response(JSON.stringify(changes.data ?? data), {headers: {
-      'content-type': 'application/json', 'last-modified': changes.modified ?? modified,
+    return new Response(changes.body ?? JSON.stringify(changes.data ?? data), {headers: {
+      'content-type': changes.contentType ?? 'application/json', 'last-modified': changes.modified ?? modified,
     }})
   }
   return {fetcher, calls}
@@ -50,6 +51,16 @@ test('selects the combined PC file explicitly, and rejects an unsupported shard'
   assert.equal(snapshot.region, 'all')
   assert.match(snapshot.coverage, /North America, Europe, Korea, Brazil, Latin America, and Asia-Pacific/)
   await assert.rejects(collectValorantRegion('euw', undefined, fetcher), /Unsupported/)
+})
+
+test('reads the same counts from a gzip file and rejects truncated gzip', async () => {
+  const body = gzipSync(JSON.stringify(data))
+  const fetcher = responses({body, contentType: 'application/gzip'}).fetcher
+  const compressed = await collectValorantRegion('na', undefined, fetcher)
+  const decoded = await collectValorantRegion('na', undefined, responses().fetcher)
+  assert.deepEqual(compressed.rows, decoded.rows)
+  assert.equal(compressed.playerCount, decoded.playerCount)
+  await assert.rejects(collectValorantRegion('na', undefined, responses({body: body.subarray(0, 4), contentType: 'application/gzip'}).fetcher))
 })
 
 test('rejects a month different from the file date and missing measurement dates', async () => {

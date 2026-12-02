@@ -1,3 +1,5 @@
+import {gunzipSync} from 'node:zlib'
+
 const origin = 'https://www.vstats.gg'
 const regions = {
   all: 'North America, Europe, Korea, Brazil, Latin America, and Asia-Pacific',
@@ -81,7 +83,8 @@ export async function collectValorantRegion(region, requestedPeriod, fetchImpl =
   const bundleUrl = new URL(appBundlePath(await page.text()), origin)
   const bundle = await readSource(bundleUrl.href, /(?:java|ecma)script/i, fetchImpl)
   const {actId, act, ranks} = readLegend(await bundle.text())
-  const file = await readSource(`${origin}/statistics/${actId}/${shard}/ranks.json.gz`, /application\/json\b/i, fetchImpl)
+  const countsUrl = `${origin}/statistics/${actId}/${shard}/ranks.json.gz`
+  const file = await readSource(countsUrl, /^application\/(?:json|gzip|x-gzip|octet-stream)\b/i, fetchImpl)
   const measured = Date.parse(file.headers.get('last-modified') ?? '')
   const collectedAt = new Date().toISOString()
   if (!Number.isFinite(measured) || measured > Date.parse(collectedAt)) {
@@ -93,10 +96,14 @@ export async function collectValorantRegion(region, requestedPeriod, fetchImpl =
     throw new Error(`The current VStats rank file was observed in ${period}.`)
   }
   sourceUrl.searchParams.set('act', actId)
+  // Fetch decodes HTTP Content-Encoding. A .gz file served directly still contains gzip bytes.
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const json = bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes, {maxOutputLength: 2_000_000}) : bytes
+  const population = rankRows(JSON.parse(json.toString('utf8')), ranks)
   return {
     game: 'valorant', region, queue: 'competitive', platform: 'pc', period, collectedAt, measuredAt, act,
     sourceName: 'VStats', sourceUrl: sourceUrl.href,
     coverage: `Ranked PC accounts tracked by VStats in ${regions[region]}. Percentiles are estimates, especially at Radiant.`,
-    ...rankRows(await file.json(), ranks),
+    ...population,
   }
 }

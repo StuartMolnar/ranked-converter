@@ -1,7 +1,8 @@
 import {useRef, useState, type FormEvent} from 'react'
 import {useClient} from 'sanity'
 import {IntentLink} from 'sanity/router'
-import {importJobType, type GameId, type RegionId} from '../../frontend/lib/rank-content'
+import {type GameId, type RegionId} from '../../frontend/lib/rank-content'
+import {enqueueImportJobs, makeImportJobs, type GameSelection} from '../lib/import-request'
 import {regionOptions, snapshotScope} from '../schema/fields'
 import {apiVersion, useStudioQuery} from './useStudioQuery'
 import './rank-workflow.css'
@@ -25,7 +26,7 @@ interface Job {
 export function DataUpdates() {
   const client = useClient({apiVersion})
   const {data: jobs, error, refresh} = useStudioQuery<Job[]>(jobQuery, true)
-  const [game, setGame] = useState<GameId>('league')
+  const [game, setGame] = useState<GameSelection>('both')
   const [region, setRegion] = useState<RegionId>('all')
   const [allSource, setAllSource] = useState<'regional' | 'archive'>('regional')
   const sourceMode = region === 'all' ? allSource : 'regional'
@@ -33,6 +34,7 @@ export function DataUpdates() {
   const [sending, setSending] = useState(false)
   const [feedback, setFeedback] = useState('')
   const busy = useRef(false)
+  const pending = useRef<{key: string; jobs: ReturnType<typeof makeImportJobs>} | null>(null)
 
   async function enqueue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -45,16 +47,17 @@ export function DataUpdates() {
     setSending(true)
     setFeedback('')
     try {
-      const jobType = importJobType(sourceMode)
-      await client.create({
-        _id: `${jobType}.${crypto.randomUUID()}`, _type: jobType,
-        game, region, sourceMode, status: 'queued', requestedAt: new Date().toISOString(),
-        ...(period ? {requestedPeriod: period} : {}),
-      })
-      setFeedback(`${games[game]} · ${snapshotScope(region, sourceMode)} import queued. You can leave this page and check the result later.`)
+      const key = JSON.stringify([game, region, sourceMode, period])
+      // A lost response can follow a successful commit. Reuse the same jobs on retry.
+      if (pending.current?.key !== key) {
+        pending.current = {key, jobs: makeImportJobs(game, region, sourceMode, period)}
+      }
+      await enqueueImportJobs(client, pending.current.jobs)
+      pending.current = null
+      setFeedback(`${game === 'both' ? 'League of Legends and Valorant imports' : games[game] + ' import'} queued for ${snapshotScope(region, sourceMode)}. Follow each result in Recent runs.`)
       refresh()
     } catch {
-      setFeedback('Could not queue the import. Check your connection and that your Sanity account can create jobs.')
+      setFeedback('Could not confirm the request. Check your connection and retry the same selection, or check Recent runs.')
     } finally {
       busy.current = false
       setSending(false)
@@ -65,8 +68,9 @@ export function DataUpdates() {
     <section className="rank-studio-panel" aria-label="Data updates">
       <h2>Data updates</h2>
       <form onSubmit={enqueue} className="rank-studio-form">
-        <label>Game
-          <select value={game} onChange={(e) => setGame(e.target.value as GameId)}>
+        <label>Games to import
+          <select value={game} onChange={(e) => setGame(e.target.value as GameSelection)}>
+            <option value="both">Both games</option>
             <option value="league">League of Legends</option>
             <option value="valorant">Valorant</option>
           </select>
@@ -76,20 +80,23 @@ export function DataUpdates() {
             {regionOptions.map(({value, title}) => <option key={value} value={value}>{title}</option>)}
           </select>
         </label>
-        {region === 'eu' && <p>{game === 'league' ? 'Europe combines the player counts from EU West and EU Nordic & East.' : 'Europe uses the PC Europe region reported by VStats.'}</p>}
         {region === 'all' && <label>Source
           <select value={allSource} onChange={(e) => setAllSource(e.target.value as 'regional' | 'archive')}>
             <option value="regional">Current tracked regions</option>
             <option value="archive">Esports Tales monthly archive</option>
           </select>
         </label>}
+        {sourceMode === 'regional' && <p>
+          {game !== 'valorant' && <>League of Legends uses OP.GG Solo/Duo counts{region === 'eu' ? ' from EU West and EU Nordic & East combined' : ''}. </>}
+          {game !== 'league' && <>Valorant uses <a href={`https://www.vstats.gg/ranks?platform=pc${region === 'all' ? '' : '&region=' + region}`} target="_blank" rel="noreferrer">VStats ranked PC counts</a>{region === 'eu' ? ' for its Europe region' : ''}.</>}
+        </p>}
         <label>Measurement month (optional)
           <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
         </label>
         <p>{sourceMode === 'archive'
-          ? 'Leave the month empty for the latest table, or choose a month in the archive.'
+          ? 'Choose a month to compare the games in the archive. An empty month uses each game’s latest table.'
           : 'Leave the month empty for the latest observation. A selected month must match the source’s measurement date.'} Imports create drafts for review.</p>
-        <button type="submit" disabled={sending}>{sending ? 'Queuing…' : 'Run scraper'}</button>
+        <button type="submit" disabled={sending}>{sending ? 'Queuing…' : game === 'both' ? 'Run both scrapers' : 'Run scraper'}</button>
       </form>
       <p role="status">{feedback}</p>
       <div className="rank-studio-heading"><h3>Recent runs</h3><button type="button" onClick={refresh}>Refresh</button></div>
