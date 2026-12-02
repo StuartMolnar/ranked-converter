@@ -1,0 +1,91 @@
+import {useRef, useState, type FormEvent} from 'react'
+import {useClient} from 'sanity'
+import {IntentLink} from 'sanity/router'
+import type {GameId} from '../../frontend/lib/ranks'
+import {apiVersion, useStudioQuery} from './useStudioQuery'
+import './rank-workflow.css'
+
+const games = {league: 'League of Legends', valorant: 'Valorant'}
+const jobQuery = `*[_type == "rankImportJob" && !(_id in path("drafts.**")) && !(_id in path("versions.**"))]
+  | order(_createdAt desc)[0...25]{_id, game, status, requestedAt, requestedPeriod, message, snapshotId}`
+
+interface Job {
+  _id: string
+  game: GameId
+  status: 'queued' | 'running' | 'completed' | 'failed'
+  requestedAt: string
+  requestedPeriod?: string
+  message?: string
+  snapshotId?: string
+}
+
+export function DataUpdates() {
+  const client = useClient({apiVersion})
+  const {data: jobs, error, refresh} = useStudioQuery<Job[]>(jobQuery, true)
+  const [game, setGame] = useState<GameId>('league')
+  const [period, setPeriod] = useState('')
+  const [sending, setSending] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const busy = useRef(false)
+
+  async function enqueue(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy.current) return
+    if (period && !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+      setFeedback('Enter a month in YYYY-MM format, or leave the field empty.')
+      return
+    }
+    busy.current = true
+    setSending(true)
+    setFeedback('')
+    try {
+      await client.create({
+        _id: `rankImportJob.${crypto.randomUUID()}`, _type: 'rankImportJob',
+        game, status: 'queued', requestedAt: new Date().toISOString(),
+        ...(period ? {requestedPeriod: period} : {}),
+      })
+      setFeedback(`${games[game]} import queued. You can leave this page and check the result later.`)
+      refresh()
+    } catch {
+      setFeedback('Could not queue the import. Check your connection and that your Sanity account can create jobs.')
+    } finally {
+      busy.current = false
+      setSending(false)
+    }
+  }
+
+  return (
+    <section className="rank-studio-panel" aria-label="Data updates">
+      <h2>Data updates</h2>
+      <form onSubmit={enqueue} className="rank-studio-form">
+        <label>Game
+          <select value={game} onChange={(e) => setGame(e.target.value as GameId)}>
+            <option value="league">League of Legends</option>
+            <option value="valorant">Valorant</option>
+          </select>
+        </label>
+        <label>Measurement month (optional)
+          <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
+        </label>
+        <p>Leave the month empty for the newest published table. Imports create drafts for review.</p>
+        <button type="submit" disabled={sending}>{sending ? 'Queuing…' : 'Run scraper'}</button>
+      </form>
+      <p role="status">{feedback}</p>
+      <div className="rank-studio-heading"><h3>Recent runs</h3><button type="button" onClick={refresh}>Refresh</button></div>
+      {error && <p role="alert">{error}</p>}
+      {!jobs && !error && <p>Loading runs…</p>}
+      {jobs?.length === 0 && <p>No imports yet.</p>}
+      {jobs?.some((job) => job.status === 'queued') && <p>Queued runs start when the worker is online. To run it locally, open a separate terminal in the Studio folder and run <code>npm run worker</code>.</p>}
+      <ul className="rank-studio-jobs">
+        {jobs?.map((job) => (
+          <li key={job._id}>
+            <strong>{games[job.game] || job.game}</strong> · {job.requestedPeriod || 'Latest available'} · <span className="rank-job-status">{job.status}</span>
+            <div><time dateTime={job.requestedAt}>{new Date(job.requestedAt).toLocaleString()}</time></div>
+            {job.message && <p>{job.message}</p>}
+            {job.snapshotId && <IntentLink intent="edit" params={{id: job.snapshotId, type: 'rankSnapshot'}}>Open snapshot</IntentLink>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

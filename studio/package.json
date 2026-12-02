@@ -4,13 +4,19 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "dev": "sanity dev",
-    "build": "sanity build"
+    "build": "sanity build",
+    "worker": "sanity exec worker/run.mjs --with-user-token",
+    "worker:once": "sanity exec worker/run.mjs --with-user-token -- --once",
+    "test:worker": "node --test worker/*.test.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@sanity/ui": "4.4.14",
+    "parse5": "8.1.1",
     "react": "^19.2.2",
     "react-dom": "^19.2.2",
     "sanity": "6.26.0",
@@ -27,5 +33,9 @@
       "js-yaml": "3.15.2",
       "smol-toml": "1.9.1"
     }
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
   }
 }

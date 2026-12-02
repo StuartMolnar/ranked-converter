@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { datasets, type Dataset } from "../lib/datasets";
+import type { Dataset } from "../lib/datasets";
+import type { Edition, RankPageContent } from "../lib/rank-reader";
 import { compareRank, type GameId, type RankBand } from "../lib/ranks";
-import { Icon, RankCrest } from "./Marks";
+import { Icon, RankBadge } from "./Marks";
 
 export const gameIds: readonly GameId[] = ["league", "valorant"];
 
@@ -13,8 +14,7 @@ function range(band: RankBand) {
   return `${percent(band.topStart)}–${percent(band.topEnd)}`;
 }
 
-function startingRank(game: GameId) {
-  const ranks = datasets[game].ranks;
+function startingRank(game: GameId, ranks: readonly RankBand[]) {
   const preferred = game === "league" ? "Gold II" : "Gold 2";
   return ranks.find((rank) => rank.name === preferred)?.name ?? ranks[0]?.name ?? "";
 }
@@ -50,25 +50,67 @@ function PercentilePlot({ source, target, topPercent, sourceGame, targetGame }: 
   );
 }
 
-export default function RankComparison() {
-  const [game, setGame] = useState<GameId>("league");
-  const [rank, setRank] = useState(() => startingRank("league"));
+function AboutData({ edition, notes }: {edition: Edition; notes: RankPageContent["notes"]}) {
+  return <section id="sources" className="sources-section scroll-mt-4" aria-labelledby="sources-title">
+    <h3 id="sources-title" className="scale-title flex items-center gap-2"><Icon name="source" size={17}/>About this data</h3>
+    <div className="source-cards grid md:grid-cols-2">
+      {gameIds.map(game => {
+        const data = edition.datasets[game];
+        const relevant = notes.filter(note => note.game === game && note.fromPeriod <= edition.period && edition.period <= (note.toPeriod || note.fromPeriod));
+        return <div className="source-card" key={game}>
+          <a className="source-item" href={data.sourceUrl}>
+            <span><strong>{data.name}</strong><span className="source-meta block">{data.scope}</span></span>
+            <span className="source-site inline-flex items-center gap-1.5">{data.sourceName}<Icon name="external" size={14}/></span>
+          </a>
+          <p className="source-meta">Measured {data.period}{data.collectedAt && <> · Collected <time dateTime={data.collectedAt}>{new Date(data.collectedAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}</time></>}</p>
+          {data.caveat && <p className="source-context">{data.caveat}</p>}
+          {relevant.map(note => <p className="source-context" key={note._id}>{note.text} <a href={note.sourceUrl}>Source</a></p>)}
+        </div>;
+      })}
+    </div>
+  </section>;
+}
+
+export interface PreviewRank { game: GameId; name: string }
+
+export default function RankComparison({ content, previewRank }: { content: RankPageContent; previewRank?: PreviewRank }) {
+  const [game, setGame] = useState<GameId>(previewRank?.game ?? "league");
+  const [period, setPeriod] = useState(content.editions[0].period);
+  const edition = content.editions.find(candidate => candidate.period === period) ?? content.editions[0];
+  const { datasets } = edition;
+  const [rank, setRank] = useState(() => previewRank && datasets[game].ranks.some(item => item.name === previewRank.name)
+    ? previewRank.name : startingRank(game, datasets[game].ranks));
   const otherGame = game === "league" ? "valorant" : "league";
   const sourceGame = datasets[game];
   const targetGame = datasets[otherGame];
   const match = compareRank(sourceGame.ranks, targetGame.ranks, rank);
   const missingData = !sourceGame.ranks.length || !targetGame.ranks.length;
+  const sourceRank = content.ranks.find(item => item.game === game && item.name === rank);
+  const targetRank = content.ranks.find(item => item.game === otherGame && item.name === match?.target.name);
 
   function changeGame(next: GameId) {
     setGame(next);
-    setRank(startingRank(next));
+    setRank(startingRank(next, datasets[next].ranks));
+  }
+
+  function changePeriod(nextPeriod: string) {
+    const next = content.editions.find(item => item.period === nextPeriod);
+    if (!next) return;
+    const ranks = next.datasets[game].ranks;
+    if (rank && !ranks.some(item => item.name === rank)) setRank(startingRank(game, ranks));
+    setPeriod(nextPeriod);
   }
 
   return (
     <section id="converter" className="converter-section scroll-mt-4" aria-labelledby="comparison-title">
       <div className="section-heading flex flex-wrap items-center justify-between gap-3">
         <h2 id="comparison-title" className="heading-lg">Compare ranks</h2>
-        <a href="#sources" className="snapshot-link inline-flex items-center gap-2"><Icon name="calendar" size={15}/>Historical snapshot · {sourceGame.period === targetGame.period ? sourceGame.period : `${sourceGame.period} / ${targetGame.period}`}</a>
+        {content.editions.length > 1 ? <label className="edition-choice">
+          <Icon name="calendar" size={15}/> Comparison month
+          <select value={edition.period} onChange={event => changePeriod(event.target.value)}>
+            {content.editions.map(item => <option key={item.period} value={item.period}>{item.datasets.league.period}</option>)}
+          </select>
+        </label> : <a href="#sources" className="snapshot-link inline-flex items-center gap-2"><Icon name="calendar" size={15}/>Historical snapshot · {sourceGame.period}</a>}
       </div>
       <div className="comparison-box">
         <div className="comparison-panels grid md:grid-cols-2">
@@ -85,12 +127,14 @@ export default function RankComparison() {
             </fieldset>
             <label className="field-label block" htmlFor="rank">Rank division</label>
             <div className="rank-input relative">
+              {sourceRank?.iconUrl && <span className="source-badge" aria-hidden="true"><RankBadge rank={rank} iconUrl={sourceRank.iconUrl}/></span>}
               <select id="rank" value={rank} onChange={(event) => setRank(event.target.value)} disabled={missingData}>
                 <option value="">Choose a rank</option>
                 {sourceGame.ranks.map((division) => <option key={division.name} value={division.name}>{division.name}</option>)}
               </select>
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"><Icon name="chevron"/></span>
             </div>
+            {sourceRank?.explanation && <p className="rank-explanation">{sourceRank.explanation}</p>}
             <noscript><p className="mt-3 text-sm">Enable JavaScript to compare another rank.</p></noscript>
           </div>
           <div className="result-panel relative">
@@ -98,11 +142,11 @@ export default function RankComparison() {
               type="button"
               className="join-mark"
               disabled={missingData}
-              aria-label={`Swap games and use ${match?.target.name ?? startingRank(otherGame)} in ${targetGame.name} as your rank`}
+              aria-label={`Swap games and use ${match?.target.name ?? startingRank(otherGame, targetGame.ranks)} in ${targetGame.name} as your rank`}
               title="Use the equivalent rank as your source"
               onClick={() => {
                 setGame(otherGame);
-                setRank(match?.target.name ?? startingRank(otherGame));
+                setRank(match?.target.name ?? startingRank(otherGame, targetGame.ranks));
               }}
             >
               <Icon name="compare" size={16}/>
@@ -112,7 +156,7 @@ export default function RankComparison() {
               <h3 className="panel-label result-label flex items-center gap-2.5"><Icon name="compass" size={17}/>Equivalent rank</h3>
               {match ? <>
                 <div className="rank-result flex items-center">
-                  <div className="crest-frame"><RankCrest rank={match.target.name}/></div>
+                  <div className="crest-frame"><RankBadge rank={match.target.name} iconUrl={targetRank?.iconUrl}/></div>
                   <div>
                     <div className="result-game">{targetGame.name}</div>
                     <p className="result-name">{match.target.name}</p>
@@ -122,6 +166,7 @@ export default function RankComparison() {
                   <span className="top-chip">Top {percent(match.topPercent)}</span>
                   <span>Midpoint of {match.source.name}</span>
                 </div>
+                {targetRank?.explanation && <p className="rank-explanation">{targetRank.explanation}</p>}
               </> : <div className="empty-result">
                 <p>{missingData ? "Rank data unavailable" : rank ? "No matching division" : "Choose a rank to compare"}</p>
                 <span>{missingData ? "The comparison needs distributions for both games." : rank ? "Select another division to try again." : "Your equivalent rank will appear here."}</span>
@@ -130,6 +175,7 @@ export default function RankComparison() {
           </div>
         </div>
         {match && <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}/>}
+        <AboutData edition={edition} notes={content.notes}/>
       </div>
     </section>
   );

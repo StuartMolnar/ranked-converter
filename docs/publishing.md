@@ -1,6 +1,6 @@
 # Publish the converter copy
 
-An editor can change the introduction under the main heading and the note in the methodology section. Studio opens a single **Converter page** document. Its fixed ID is `converterPage`. The schema requires both fields and caps their length to fit the page. Rank distributions and calculations stay in the application.
+An editor can change the introduction under the main heading and the note in the methodology section. Studio provides a single **Converter page** for this copy. Its fixed ID is `converterPage`. The schema requires both fields and caps their length to fit the page. For badges, approved distributions, and scraper runs, see the [rank workflow](rank-workflow.md). The shared percentile calculation runs in the application.
 
 ## Open the Rank Atlas Studio
 
@@ -31,7 +31,7 @@ The browser authenticates the editor when they sign in to Studio. The public sit
 
 ## Fetching and troubleshooting
 
-Each page request queries Sanity's Query API at `<project-id>.api.sanity.io`, using the pinned API version `2025-02-19`, a fixed document ID, and the `published` perspective. The request uses `cache: 'no-store'`. An already open page picks up a publication on refresh once the change is visible in Sanity's query index. A direct read per request makes publishing simple for this small site. It adds one API request per page load.
+Each page request queries Sanity's Query API at `<project-id>.api.sanity.io`, using the pinned API version `2025-02-19`, a fixed document ID, and the `published` perspective. The request uses `cache: 'no-store'`. An already open page picks up a publication on refresh once the change is visible in Sanity's query index. A direct read per request makes publishing simple for this small site. The site also reads published rank metadata, notes, and snapshot history.
 
 The converter has bundled copy so a first-time reviewer can run it before setting up Sanity. An empty dataset, invalid response, HTTP error, or 2.5-second timeout also uses that copy. With Sanity configured, look at the frontend's server log if published text does not appear. Check that both applications target the same project and dataset, the dataset is public, and that **Converter page** is published with both fields filled. For a Studio sign-in error, check the exact origin and its credential setting.
 

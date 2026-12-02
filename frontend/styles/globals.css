@@ -176,3 +176,25 @@ footer p { font-size: .8rem; color: #b1b6c0; }
   .source-site { font-size: .76rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; } }
+
+.edition-choice { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: var(--muted); font-size: .83rem; }
+.edition-choice svg { color: var(--color-lime); }
+.edition-choice select { padding: .35rem .5rem; color: var(--text); background: var(--panel); border: 1px solid #4c525c; border-radius: .22rem; }
+.rank-badge { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; }
+.source-badge { display: grid; place-items: center; position: absolute; z-index: 1; inset: 0 auto 0 .65rem; width: 1.85rem; pointer-events: none; }
+.source-badge + select { padding-left: 3.15rem; }
+.rank-explanation, .source-context { color: var(--muted); font-size: .875rem; margin-top: .65rem; overflow-wrap: anywhere; }
+.sources-section { border-top: 1px solid var(--line); padding: 1.05rem 2rem 1.25rem; }
+.sources-section h3 svg { color: var(--color-violet); }
+.source-cards { gap: .5rem 2rem; }
+.source-card { min-width: 0; }
+.source-card .source-item { border: 0; padding: .7rem 0 .15rem; }
+.source-card .source-site { white-space: normal; text-align: right; overflow-wrap: anywhere; }
+.source-card .source-site svg { flex-shrink: 0; }
+.source-context a { color: var(--color-lime); text-decoration: underline; }
+.faq-item { border-bottom: 1px solid var(--line); padding: .8rem 0; }
+.faq-item summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.faq-item summary:focus-visible { outline: 2px solid var(--color-lime); outline-offset: 3px; }
+.info-section p, .source-context { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 58rem) { .sources-section { padding-inline: 1.4rem; } }
+@media (max-width: 32rem) { .sources-section { padding-inline: 1rem; } }

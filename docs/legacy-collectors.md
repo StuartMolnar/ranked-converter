@@ -1,6 +1,6 @@
 # Original collection jobs
 
-The original converter used two Dockerized TypeScript/Puppeteer jobs to scrape rank tables and upsert rows into Supabase. The rebuild uses a dated snapshot and can run independently of these jobs. The original configuration is preserved in [the baseline README](https://github.com/StuartMolnar/ranked-converter/blob/6fe26a06790c83bd5517a6390225810afe57d149/README.md), including the Azure CLI commands used to describe the schedule.
+The original converter used two Dockerized TypeScript/Puppeteer jobs to scrape rank tables and upsert rows into Supabase. Rank Atlas ships a dated baseline and can import distributions directly into Sanity. The [current importer](rank-workflow.md) runs independently of the original jobs. The original configuration is preserved in [the baseline README](https://github.com/StuartMolnar/ranked-converter/blob/6fe26a06790c83bd5517a6390225810afe57d149/README.md), including the Azure CLI commands used to describe the schedule.
 
 | Collector | Configured source | Supabase table | Docker image in original instructions |
 | --- | --- | --- | --- |

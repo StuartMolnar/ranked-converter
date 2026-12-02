@@ -74,6 +74,8 @@ const valorant: RankShare[] = [
   ["Iron 1", 0.61],
 ];
 
+export const baselineShares: Record<GameId, readonly RankShare[]> = { league, valorant };
+
 export const datasets: Record<GameId, Dataset> = {
   league: {
     name: "League of Legends",

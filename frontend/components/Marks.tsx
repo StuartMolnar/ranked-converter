@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 
 export function AtlasMark({ size = 32 }: { size?: number }) {
   return (
@@ -64,4 +64,12 @@ export function RankCrest({ rank }: { rank: string }) {
       <path d="m79 41 11-4-9 32-21 29v-8l14-25 5-24Z" fill={`url(#${gradient})`}/>
     </svg>
   );
+}
+
+/** The rank name is already announced by the adjacent result or dropdown. */
+export function RankBadge({ rank, iconUrl }: { rank: string; iconUrl?: string | null }) {
+  const [failedUrl, setFailedUrl] = useState("");
+  if (!iconUrl || failedUrl === iconUrl) return <RankCrest rank={rank}/>;
+  return <img className="rank-badge" width={96} height={96} alt="" src={iconUrl}
+    onError={() => setFailedUrl(iconUrl)} />;
 }

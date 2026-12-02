@@ -20,7 +20,7 @@ The converter starts with its bundled data and explanatory copy. To run a produc
 
 At [the original revision](https://github.com/StuartMolnar/ranked-converter/tree/6fe26a06790c83bd5517a6390225810afe57d149), the JavaScript Pages Router app used Next.js 13.4.12, React 18.2 and Material UI. Dependency installation and the production build succeeded. On December 1, 2026, the legacy deployment returned HTTP 200, but both rank lists were empty. The browser's Supabase requests failed and the legacy data endpoint returned HTTP 503. An HTTP 200 for the page alone would have missed the broken converter. [Original interface screenshot](docs/images/before.png)
 
-The rebuild keeps the Pages Router and npm. One TypeScript page brings the selection, comparison and methodology together. Tailwind CSS handles layout, and the page bundles its fonts and original terrain artwork locally. The two historical distributions ship with the application, so switching games and selecting a division can run locally. Sanity supplies copy that an editor can revise independently.
+The rebuild keeps the Pages Router and npm. One TypeScript page brings the selection, comparison and methodology together. Tailwind CSS handles layout, and the page bundles its fonts and original terrain artwork locally. The June 2026 distributions ship with the application. Sanity supplies reviewed snapshots, rank badges and editorial content. Switching games or divisions uses the selected month’s data in the browser.
 
 ## How comparisons work
 
@@ -28,11 +28,11 @@ The rebuild keeps the Pages Router and npm. One TypeScript page brings the selec
 2. Accumulate shares into bands from the top of the ladder. The original converter compared the weaker edge of the selected band. This version uses its midpoint as a representative position because the data gives no exact position for a player within their division.
 3. Find the target division containing that position. A shared boundary belongs to the stronger rank. Round numbers for display after selecting the division. Mapping back can produce a different rank because the two ladders have different band widths.
 
-The tables capture **June 2026**, across regions, with 31 League divisions and 25 Valorant divisions. The publisher gives month-level dates and omits sample counts. To update the snapshot, replace the complete tables and their source metadata together and rerun the regression tests. The Azure jobs from the original project do not update this release. [League source](https://www.esportstales.com/league-of-legends/rank-distribution-percentage-of-players-by-tier#:~:text=June%202026) · [Valorant source](https://www.esportstales.com/valorant/rank-distribution-and-percentage-of-players-by-tier#:~:text=June%202026) · [Rank data](frontend/lib/datasets.ts) · [Calculation](frontend/lib/ranks.ts) · [Legacy collectors](docs/legacy-collectors.md)
+The tables capture **June 2026**, across regions, with 31 League divisions and 25 Valorant divisions. The publisher gives month-level dates and omits sample counts. The converter can also read complete, published pairs for other months from Sanity. Each pair uses all-region data and the same measurement month for both games. The legacy Azure jobs have a separate Supabase workflow. [League source](https://www.esportstales.com/league-of-legends/rank-distribution-percentage-of-players-by-tier#:~:text=June%202026) · [Valorant source](https://www.esportstales.com/valorant/rank-distribution-and-percentage-of-players-by-tier#:~:text=June%202026) · [Rank data](frontend/lib/datasets.ts) · [Calculation](frontend/lib/ranks.ts) · [Legacy collectors](docs/legacy-collectors.md)
 
-## Editing the introduction and methodology
+## Edit the converter in Sanity
 
-Sanity Studio provides one **Converter page** document with two required text fields. Each page request reads its published values from a public dataset, bypassing the data cache. A refresh picks up a published edit once it reaches Sanity's query index. An unavailable CMS falls back to bundled copy so players can still use the converter.
+Use **Converter page** for the introduction, methodology, and FAQs. Use **Rank catalog** for division badges, alternate source labels, and rank explanations. **Data updates** starts imports and opens snapshot drafts for review. **Needs review** collects unfamiliar source labels. Published ladder notes and source caveats appear beside the relevant comparison. [Editor and scraper walkthrough](docs/rank-workflow.md)
 
 To edit Rank Atlas, run `npm ci` and `npm run dev` from `studio/`. Open the local URL it prints and sign in with the GitHub account you use for Sanity. The Studio opens project `23v3fv2n`, dataset `production`, by default.
 
@@ -45,13 +45,13 @@ To demonstrate the workflow, change the introduction in Studio, refresh the conv
 
 ## Deployment
 
-On December 1, 2026, the server-rendered rebuild was deployed to the existing `lol2val-converter` Vercel project with the explicit staging target. The staging URL returned HTTP 200 without sign-in and rank swapping worked in the browser. It currently uses bundled editorial copy. The original production alias continued to serve the legacy page.
+On December 1, 2026, the server-rendered rebuild was deployed to the existing `lol2val-converter` Vercel project with the explicit staging target. The staging URL returned HTTP 200 without sign-in and rank swapping worked in the browser. Staging now reads the Rank Atlas Sanity dataset. The original production alias continued to serve the legacy page.
 
 For the server-rendered application, use the Next.js preset on Vercel, select `frontend/` as the project root and use Node.js 24.x. Set the two optional frontend Sanity identifiers for each environment that should read published copy. A preview deployment lets a reviewer test the branch before a production release. A separate owner-only [staging preview](https://stuart-rank-atlas-preview.stuartmolnar.chatgpt.site/) serves a static export of the converter with bundled copy. Use the server-rendered application for the publishing walkthrough.
 
 ## Verification and release status
 
-On December 1, 2026, all nine frontend tests passed on Node.js 24.22.3. Seven calculation tests cover both directions, all 56 divisions, boundary ties, invalid data and display rounding. Two editorial tests exercise changing published responses and fallback paths with test fixtures. The Studio production bundle built with the Rank Atlas project ID. Verification of a live edit awaits the first publication by a Rank Atlas editor. The production Next.js build and strict TypeScript check passed.
+On December 1, 2026, all nine frontend tests passed on Node.js 24.22.3. Seven calculation tests cover both directions, all 56 divisions, boundary ties, invalid data and display rounding. Two editorial tests exercise changing published responses and fallback paths with test fixtures. The Studio production bundle built with the Rank Atlas project ID. A subsequent publication of the introduction and methodology was verified against staging. The production Next.js build and strict TypeScript check passed.
 
 In Chromium, all 56 selectable divisions produced the target rank and displayed midpoint expected by a separate decimal calculation. The browser checks also exercised swapping, clearing a selection, the skip link and keyboard-only controls. Screenshots captured the original live app at 1440 × 1000, the rebuilt page at 1440 × 1000 and a full mobile page with a 390 × 844 viewport. Checks at 320, 390 and 768 pixels found no horizontal overflow. Five automated accessibility scans found zero WCAG A/AA violations under the selected rules. Text over artwork and gradients required additional contrast checks. The lowest measured ratio for normal text in those checks was 4.97:1. Screen-reader usability has not been tested with users.
 

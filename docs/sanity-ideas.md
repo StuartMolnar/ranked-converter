@@ -1,6 +1,8 @@
 # Sanity ideas for Rank Atlas
 
-## What works today
+This design note records the original proposal. For the implemented workflow and its setup, see the [editor walkthrough](rank-workflow.md).
+
+## Starting point
 
 In **Converter page**, an editor can draft and publish the introduction and methodology note. The server-rendered converter reads published copy on each page request and uses bundled text if the document is missing or unavailable. Rank percentages still come from the bundled June 2026 snapshot, and the frontend draws the rank crests. [Publishing walkthrough](publishing.md) · [Current rank data](../frontend/lib/datasets.ts)
 
