@@ -1,6 +1,7 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {mergeCatalog, normalizeRankLabel, snapshotErrors, type Rank, type RankSnapshot} from '../../frontend/lib/rank-content'
-import {apiVersion, gameField, periodField, sourceUrlField} from './fields'
+import {apiVersion, gameField, periodField, regionField, sourceModeField, snapshotScope, sourceUrlField} from './fields'
+import {ImportedTopInput, RankRowPreview} from '../components/RankRow'
 
 export const rankDefinition = defineType({
   name: 'rankDefinition', title: 'Rank', type: 'document',
@@ -36,20 +37,30 @@ export const rankDefinition = defineType({
 })
 
 const snapshotRow = defineArrayMember({
-  name: 'rankRow', title: 'Division share', type: 'object',
+  name: 'rankRow', title: 'Rank percentile', type: 'object',
+  components: {preview: RankRowPreview},
   fields: [
     defineField({name: 'label', title: 'Source label', type: 'string', readOnly: true}),
-    defineField({name: 'share', title: 'Imported percentage', type: 'number', readOnly: true}),
+    defineField({name: 'topPercent', title: 'Imported top % (this rank or higher)', type: 'number', readOnly: true,
+      components: {input: ImportedTopInput},
+      description: 'Includes every stronger division and this division. For example, 10% above Platinum plus 5% in Platinum puts Platinum at top 15%.'}),
+    defineField({name: 'correctedTopPercent', title: 'Corrected top % (this rank or higher)', type: 'number',
+      description: 'Override this cutoff and give a reason below. It must fall between the neighboring cutoffs. The weakest rank ends at 100%.',
+      validation: rule => rule.positive().max(100)}),
+    defineField({name: 'reason', title: 'Reason for correction', type: 'string'}),
+    defineField({name: 'share', title: 'Source share in this division (%)', type: 'number', readOnly: true,
+      description: 'The original percentage for this division alone, kept for checking the source.'}),
+    defineField({name: 'count', title: 'Source player count in this division', type: 'number', readOnly: true,
+      hidden: ({value}) => value == null}),
     defineField({name: 'rankId', title: 'Catalog division ID', type: 'string', readOnly: true}),
     defineField({name: 'dismissed', title: 'Dismissed source row', type: 'boolean', hidden: ({value}) => !value, readOnly: true}),
-    defineField({name: 'correctedShare', title: 'Corrected percentage', type: 'number', description: 'Leave blank to use the imported value.', validation: rule => rule.positive().max(100)}),
-    defineField({name: 'reason', title: 'Reason for correction', type: 'string', description: 'Record why the source percentage needs correction.'}),
+    defineField({name: 'correctedShare', title: 'Earlier correction to this division’s share (%)', type: 'number',
+      hidden: ({value}) => value == null, description: 'This correction was saved using the earlier share-based editor.',
+      validation: rule => rule.positive().max(100)}),
   ],
   preview: {
-    select: {title: 'label', raw: 'share', correction: 'correctedShare', dismissed: 'dismissed', rank: 'rankId'},
-    prepare: ({title, raw, correction, dismissed, rank}) => ({
-      title, subtitle: dismissed ? 'Dismissed' : !rank ? 'Needs rank review' : correction != null ? `${raw}% imported → ${correction}% corrected` : `${raw}%`,
-    }),
+    select: {title: 'label', rowKey: '_key', rawTop: 'topPercent', override: 'correctedTopPercent', legacyCorrection: 'correctedShare', dismissed: 'dismissed', rank: 'rankId'},
+    prepare: selection => selection,
   },
 })
 
@@ -57,18 +68,26 @@ export const rankSnapshot = defineType({
   name: 'rankSnapshot', title: 'Distribution snapshot', type: 'document',
   fields: [
     {...gameField, readOnly: true}, {...periodField, readOnly: true},
-    defineField({name: 'region', type: 'string', title: 'Region', readOnly: true}),
+    regionField,
+    defineField({name: 'coverage', type: 'string', title: 'Source coverage', readOnly: true, hidden: ({value}) => !value}),
+    defineField({name: 'platform', type: 'string', title: 'Platform', readOnly: true, hidden: ({value}) => !value}),
+    defineField({name: 'act', type: 'string', title: 'Valorant act', readOnly: true, hidden: ({value}) => !value}),
+    defineField({name: 'playerCount', type: 'number', title: 'Ranked accounts counted', readOnly: true, hidden: ({value}) => value == null}),
     defineField({name: 'queue', type: 'string', title: 'Queue', readOnly: true}),
     defineField({name: 'sourceName', type: 'string', title: 'Source', readOnly: true}),
     {...sourceUrlField, readOnly: true},
+    defineField({name: 'sourceUrls', type: 'array', title: 'Contributing source tables', of: [{type: 'url'}],
+      readOnly: true, hidden: ({value}) => !Array.isArray(value) || value.length === 0}),
+    sourceModeField,
+    defineField({name: 'measuredAt', type: 'datetime', title: 'Source observation time', readOnly: true, hidden: ({value}) => !value}),
     defineField({name: 'collectedAt', type: 'datetime', title: 'Collected at', readOnly: true}),
     defineField({name: 'expectedRankIds', type: 'array', of: [{type: 'string'}], hidden: true, readOnly: true}),
     defineField({name: 'caveat', type: 'text', title: 'Public source note', rows: 2, validation: rule => rule.max(600)}),
-    defineField({name: 'rows', type: 'array', title: 'Division percentages', of: [snapshotRow], options: {sortable: false, disableActions: ['add','addAfter','addBefore','remove','duplicate']}}),
+    defineField({name: 'rows', type: 'array', title: 'Top % by division', description: 'Each cutoff includes this division and everyone above it. For a whole tier, read its weakest division, such as League Platinum IV or Valorant Platinum 1.', of: [snapshotRow], options: {sortable: false, disableActions: ['add','addAfter','addBefore','remove','duplicate']}}),
   ],
   preview: {
-    select: {game: 'game', month: 'period', region: 'region', queue: 'queue'},
-    prepare: ({game,month,region,queue}) => ({title: `${game === 'league' ? 'League of Legends' : 'Valorant'} · ${month}`, subtitle: `${region} · ${queue}`}),
+    select: {game: 'game', month: 'period', region: 'region', queue: 'queue', mode: 'sourceMode'},
+    prepare: ({game,month,region,queue,mode}) => ({title: `${game === 'league' ? 'League of Legends' : 'Valorant'} · ${month}`, subtitle: `${snapshotScope(region, mode)} · ${queue}`}),
   },
   validation: rule => rule.custom(async (value, context) => {
     if (!value) return true
@@ -104,11 +123,15 @@ export const rankReview = defineType({
 export const rankImportJob = defineType({
   name: 'rankImportJob', title: 'Scraper run', type: 'document', readOnly: true,
   fields: [
-    gameField,
+    gameField, regionField, sourceModeField,
     {...periodField, name: 'requestedPeriod', title: 'Requested month', validation: rule => rule.regex(/^\d{4}-(0[1-9]|1[0-2])$/, {name: 'YYYY-MM'})},
     defineField({name: 'leaseUntil', title: 'Worker lease expiry', type: 'datetime', hidden: true}),
     ...['status','message','snapshotId'].map(name => defineField({name, type: 'string'})),
     ...['requestedAt','startedAt','finishedAt'].map(name => defineField({name, type: 'datetime'})),
   ],
   preview: {select: {title: 'game', subtitle: 'status'}},
+})
+
+export const rankRegionalImportJob = defineType({
+  ...rankImportJob, name: 'rankRegionalImportJob', title: 'Regional scraper run',
 })

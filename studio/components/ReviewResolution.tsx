@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {Button, Card, Flex, Heading, Select, Stack, Text} from '@sanity/ui'
 import {useClient, type SanityDocument} from 'sanity'
-import {normalizeRankLabel, type GameId, type Rank, type RankSnapshot} from '../../frontend/lib/rank-content'
+import {normalizeRankLabel, withTopPercent, type GameId, type Rank, type RankSnapshot} from '../../frontend/lib/rank-content'
 import {apiVersion} from '../schema/fields'
 import {CreateRank, useRankOptions} from './RankCatalog'
 
@@ -51,7 +51,11 @@ export function ReviewResolution({document}: {document: {displayed: SanityDocume
       const transaction = api.transaction()
       let changed = 0
       for (const draft of drafts.values()) {
-        if (!draft.rows?.some(row => !row.rankId && !row.dismissed && normalizeRankLabel(row.label) === normalizeRankLabel(review.label))) continue
+        const sourceRow = draft.rows?.find(row => !row.rankId && !row.dismissed && normalizeRankLabel(row.label) === normalizeRankLabel(review.label))
+        if (!sourceRow) continue
+        if (decision === 'dismissed' && draft.sourceMode === 'regional' && (sourceRow.count ?? 0) > 0) {
+          throw Error('This row contains ranked accounts. Map its label or add its division to keep those players in the regional total.')
+        }
         if (rank && decision !== 'dismissed' && ((rank.fromPeriod && draft.period < rank.fromPeriod) || (rank.toPeriod && draft.period > rank.toPeriod))) {
           throw Error(`This division was outside its active months in ${draft.period}. Verify the source and its catalog dates before resolving the label.`)
         }
@@ -63,7 +67,15 @@ export function ReviewResolution({document}: {document: {displayed: SanityDocume
           return decision === 'dismissed' ? {...row, dismissed: true} : {...row, rankId: rank!._id}
         })
         const expectedRankIds = rank && decision === 'added' ? addExpectedRank(draft.expectedRankIds, rank, options) : draft.expectedRankIds
-        transaction.patch(draft._id, patch => patch.ifRevisionId(draft._rev).set({rows, expectedRankIds}))
+        let updatedRows
+        try {
+          updatedRows = withTopPercent(rows)
+        } catch {
+          // Further review decisions can restore a complete distribution. Any
+          // cutoffs from before this decision no longer describe the active rows.
+          updatedRows = rows.map(({topPercent, ...row}) => row)
+        }
+        transaction.patch(draft._id, patch => patch.ifRevisionId(draft._rev).set({rows: updatedRows, expectedRankIds}))
         changed++
       }
       const update = decision === 'dismissed' ? {status: decision} : {status: decision, rankId: rank!._id}

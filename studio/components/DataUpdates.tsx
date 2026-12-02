@@ -1,17 +1,20 @@
 import {useRef, useState, type FormEvent} from 'react'
 import {useClient} from 'sanity'
 import {IntentLink} from 'sanity/router'
-import type {GameId} from '../../frontend/lib/ranks'
+import {importJobType, type GameId, type RegionId} from '../../frontend/lib/rank-content'
+import {regionOptions, snapshotScope} from '../schema/fields'
 import {apiVersion, useStudioQuery} from './useStudioQuery'
 import './rank-workflow.css'
 
 const games = {league: 'League of Legends', valorant: 'Valorant'}
-const jobQuery = `*[_type == "rankImportJob" && !(_id in path("drafts.**")) && !(_id in path("versions.**"))]
-  | order(_createdAt desc)[0...25]{_id, game, status, requestedAt, requestedPeriod, message, snapshotId}`
+const jobQuery = `*[_type in ["rankImportJob", "rankRegionalImportJob"] && !(_id in path("drafts.**")) && !(_id in path("versions.**"))]
+  | order(_createdAt desc)[0...25]{_id, game, region, sourceMode, status, requestedAt, requestedPeriod, message, snapshotId}`
 
 interface Job {
   _id: string
   game: GameId
+  region?: RegionId
+  sourceMode?: 'archive' | 'regional'
   status: 'queued' | 'running' | 'completed' | 'failed'
   requestedAt: string
   requestedPeriod?: string
@@ -23,6 +26,9 @@ export function DataUpdates() {
   const client = useClient({apiVersion})
   const {data: jobs, error, refresh} = useStudioQuery<Job[]>(jobQuery, true)
   const [game, setGame] = useState<GameId>('league')
+  const [region, setRegion] = useState<RegionId>('all')
+  const [allSource, setAllSource] = useState<'regional' | 'archive'>('regional')
+  const sourceMode = region === 'all' ? allSource : 'regional'
   const [period, setPeriod] = useState('')
   const [sending, setSending] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -39,12 +45,13 @@ export function DataUpdates() {
     setSending(true)
     setFeedback('')
     try {
+      const jobType = importJobType(sourceMode)
       await client.create({
-        _id: `rankImportJob.${crypto.randomUUID()}`, _type: 'rankImportJob',
-        game, status: 'queued', requestedAt: new Date().toISOString(),
+        _id: `${jobType}.${crypto.randomUUID()}`, _type: jobType,
+        game, region, sourceMode, status: 'queued', requestedAt: new Date().toISOString(),
         ...(period ? {requestedPeriod: period} : {}),
       })
-      setFeedback(`${games[game]} import queued. You can leave this page and check the result later.`)
+      setFeedback(`${games[game]} · ${snapshotScope(region, sourceMode)} import queued. You can leave this page and check the result later.`)
       refresh()
     } catch {
       setFeedback('Could not queue the import. Check your connection and that your Sanity account can create jobs.')
@@ -64,10 +71,24 @@ export function DataUpdates() {
             <option value="valorant">Valorant</option>
           </select>
         </label>
+        <label>Region
+          <select value={region} onChange={(e) => setRegion(e.target.value as RegionId)}>
+            {regionOptions.map(({value, title}) => <option key={value} value={value}>{title}</option>)}
+          </select>
+        </label>
+        {region === 'eu' && <p>{game === 'league' ? 'Europe combines the player counts from EU West and EU Nordic & East.' : 'Europe uses the PC Europe region reported by VStats.'}</p>}
+        {region === 'all' && <label>Source
+          <select value={allSource} onChange={(e) => setAllSource(e.target.value as 'regional' | 'archive')}>
+            <option value="regional">Current tracked regions</option>
+            <option value="archive">Esports Tales monthly archive</option>
+          </select>
+        </label>}
         <label>Measurement month (optional)
           <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
         </label>
-        <p>Leave the month empty for the newest published table. Imports create drafts for review.</p>
+        <p>{sourceMode === 'archive'
+          ? 'Leave the month empty for the latest table, or choose a month in the archive.'
+          : 'Leave the month empty for the latest observation. A selected month must match the source’s measurement date.'} Imports create drafts for review.</p>
         <button type="submit" disabled={sending}>{sending ? 'Queuing…' : 'Run scraper'}</button>
       </form>
       <p role="status">{feedback}</p>
@@ -79,7 +100,7 @@ export function DataUpdates() {
       <ul className="rank-studio-jobs">
         {jobs?.map((job) => (
           <li key={job._id}>
-            <strong>{games[job.game] || job.game}</strong> · {job.requestedPeriod || 'Latest available'} · <span className="rank-job-status">{job.status}</span>
+            <strong>{games[job.game] || job.game}</strong> · {snapshotScope(job.region ?? 'all', job.sourceMode)} · {job.requestedPeriod || 'Latest available'} · <span className="rank-job-status">{job.status}</span>
             <div><time dateTime={job.requestedAt}>{new Date(job.requestedAt).toLocaleString()}</time></div>
             {job.message && <p>{job.message}</p>}
             {job.snapshotId && <IntentLink intent="edit" params={{id: job.snapshotId, type: 'rankSnapshot'}}>Open snapshot</IntentLink>}

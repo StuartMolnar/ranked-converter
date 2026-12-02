@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {
-  mergeCatalog, normalizeRankLabel, rosterForPeriod, resolveRankLabel, snapshotErrors, snapshotId,
+  isRegion, mergeCatalog, normalizeRankLabel, regionalPopulationError, rosterForPeriod, resolveRankLabel,
+  snapshotErrors, snapshotId, snapshotSourceMode, withTopPercent,
 } from '../../frontend/lib/rank-content.ts'
 
 const games = {league: 'solo', valorant: 'competitive'}
@@ -11,8 +12,19 @@ const conflict = (error) => error?.statusCode === 409 || error?.response?.status
 /** Only these controlled diagnostics may appear in publicly readable job records. */
 class ImportIssue extends Error {}
 
-export function checkRequest(game, period) {
+const sourceModeFor = (region) => region === 'all' ? 'archive' : 'regional'
+function sourceUrlAllowed(value) {
+  if (typeof value !== 'string' || !URL.canParse(value)) return false
+  const {protocol, username, password} = new URL(value)
+  return protocol === 'https:' && !username && !password
+}
+
+export function checkRequest(game, period, region = 'all', sourceMode = sourceModeFor(region)) {
   if (!Object.hasOwn(games, game)) throw new ImportIssue('Choose League of Legends or Valorant.')
+  if (!isRegion(region)) throw new ImportIssue('Choose a supported region.')
+  if (!(sourceMode === 'regional' || (sourceMode === 'archive' && region === 'all'))) {
+    throw new ImportIssue('Choose a regional source, or use the archive for all regions.')
+  }
   if (period !== undefined && (typeof period !== 'string' || !month.test(period))) {
     throw new ImportIssue('The requested measurement period must use YYYY-MM.')
   }
@@ -23,14 +35,21 @@ export function reviewId(game, label) {
 }
 
 export function prepareImport(raw, definitions, decisions) {
-  checkRequest(raw.game, raw.period)
-  if (!raw.period || raw.queue !== games[raw.game] || !['all', 'na'].includes(raw.region) ||
-      !raw.sourceName || !URL.canParse(raw.sourceUrl) || new URL(raw.sourceUrl).protocol !== 'https:' ||
+  const sourceMode = snapshotSourceMode(raw)
+  checkRequest(raw.game, raw.period, raw.region, sourceMode)
+  if (!raw.period || raw.queue !== games[raw.game] || !isRegion(raw.region) ||
+      typeof raw.sourceName !== 'string' || !raw.sourceName.trim() || !sourceUrlAllowed(raw.sourceUrl) ||
+      (raw.sourceUrls != null && (!Array.isArray(raw.sourceUrls) || !raw.sourceUrls.every(sourceUrlAllowed))) ||
       !Number.isFinite(Date.parse(raw.collectedAt))) {
     throw new ImportIssue('The source is missing valid date, game, queue, region or attribution information.')
   }
   if (!Array.isArray(raw.rows) || !raw.rows.length || raw.rows.length > 200) {
     throw new ImportIssue('The source returned an empty or unrecognized rank table.')
+  }
+
+  if (sourceMode === 'regional') {
+    const error = regionalPopulationError(raw)
+    if (error) throw new ImportIssue(error)
   }
 
   const catalog = mergeCatalog(definitions)
@@ -39,7 +58,7 @@ export function prepareImport(raw, definitions, decisions) {
   const byLabel = new Map(decisions.map((item) => [normalizeRankLabel(item.label), item]))
   const seen = new Set()
   const reviews = []
-  const rows = raw.rows.map(({label, share}, index) => {
+  const rows = raw.rows.map(({label, share, count}, index) => {
     if (typeof label !== 'string' || !label.trim() || label.length > 120 ||
         !Number.isFinite(share) || share < 0 || share > 100) {
       throw new ImportIssue('A source row has an invalid rank label or percentage.')
@@ -47,9 +66,13 @@ export function prepareImport(raw, definitions, decisions) {
     const key = normalizeRankLabel(label)
     if (seen.has(key)) throw new ImportIssue('The source contains duplicate rank labels.')
     seen.add(key)
-    const row = {_type: 'rankRow', _key: shortHash(key), label, share}
+    const row = {_type: 'rankRow', _key: shortHash(key), label, share, ...(count != null && {count})}
     const decision = byLabel.get(key)
-    if (decision?.status === 'dismissed') return {...row, dismissed: true}
+    // The archive may have included a stray label. If a regional feed counts
+    // actual accounts under that name, resolve it again without dropping players.
+    if (decision?.status === 'dismissed' && !(sourceMode === 'regional' && count > 0)) {
+      return {...row, dismissed: true}
+    }
 
     const rank = decision && ['added', 'mapped'].includes(decision.status)
       ? byId.get(decision.rankId)
@@ -65,11 +88,25 @@ export function prepareImport(raw, definitions, decisions) {
     return row
   })
 
-  const id = snapshotId(raw.game, raw.region, raw.queue, raw.period)
+  let measuredRows = rows
+  try {
+    measuredRows = withTopPercent(rows)
+  } catch (error) {
+    // A stray source row can temporarily inflate the total. Its review decision
+    // triggers a fresh calculation over the remaining rows in Studio.
+    if (!reviews.length) throw new ImportIssue(error.message)
+  }
+  const id = snapshotId(raw.game, raw.region, raw.queue, raw.period, sourceMode)
   const snapshot = {
     _id: id, _type: 'rankSnapshot', game: raw.game, queue: raw.queue, region: raw.region,
     period: raw.period, sourceName: raw.sourceName, sourceUrl: raw.sourceUrl, collectedAt: raw.collectedAt,
-    expectedRankIds: roster.map((rank) => rank._id), rows,
+    sourceMode,
+    ...(sourceMode === 'regional' && {
+      measuredAt: raw.measuredAt, playerCount: raw.playerCount, coverage: raw.coverage,
+      platform: raw.platform, ...(raw.act && {act: raw.act}),
+      ...(raw.sourceUrls?.length && {sourceUrls: [...new Set(raw.sourceUrls)]}),
+    }),
+    expectedRankIds: roster.map((rank) => rank._id), rows: measuredRows,
   }
   const errors = snapshotErrors(snapshot, catalog)
   if (!reviews.length && errors.length) throw new ImportIssue(errors.join(' ').slice(0, 500))
@@ -83,9 +120,14 @@ export async function readCatalog(client, game) {
   }`, {game}, {perspective: 'published'})
 }
 
-function sameSourceRows(first, second) {
-  const fingerprint = (doc) => JSON.stringify(doc.rows?.map(({label, share}) => [label, share]))
-  return fingerprint(first) === fingerprint(second)
+function sourceFingerprint(doc) {
+  // Collection time changes on every retry. A new measurement or population
+  // matters even when the rounded division shares are identical.
+  return JSON.stringify([
+    snapshotSourceMode(doc), doc.sourceName, doc.sourceUrl,
+    doc.measuredAt, doc.playerCount, doc.coverage, doc.platform, doc.act, [...(doc.sourceUrls ?? [])].sort(),
+    doc.rows.map(({label, share, count}) => [label, share, count]),
+  ])
 }
 
 /**
@@ -93,7 +135,7 @@ function sameSourceRows(first, second) {
  * simultaneous run finishes during Studio publication, it cannot recreate a draft.
  */
 async function saveResult(client, job, raw) {
-  const id = snapshotId(raw.game, raw.region, raw.queue, raw.period)
+  const id = snapshotId(raw.game, raw.region, raw.queue, raw.period, snapshotSourceMode(raw))
   const draftId = 'drafts.' + id
   const receiptId = 'rankImportReceipt.' + id
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -119,7 +161,19 @@ async function saveResult(client, job, raw) {
     const transaction = client.transaction()
     let status = 'completed'
     let message
-    if (existing && sameSourceRows(existing, snapshot)) {
+    const unchanged = existing && sourceFingerprint(existing) === sourceFingerprint(snapshot)
+    const upgrade = unchanged && snapshot.rows.some(row => row.topPercent != null) &&
+      existing.rows.some(row => !row.dismissed && row.topPercent == null)
+    if ([draft, published].some(doc => doc && snapshotSourceMode(doc) === snapshot.sourceMode &&
+        doc.sourceName === snapshot.sourceName && Date.parse(doc.measuredAt) > Date.parse(snapshot.measuredAt))) {
+      status = 'failed'
+      message = 'The source returned an older measurement than this month already contains. The newer snapshot was preserved.'
+    } else if (upgrade && draft) {
+      // Add the derived values without replacing an editor's labels, decisions,
+      // or corrections. A conflicting edit retries this transaction.
+      transaction.patch(draftId, p => p.ifRevisionId(draft._rev).set({rows: withTopPercent(draft.rows)}))
+      message = 'Added top-percent cutoffs to the existing draft and preserved its edits.'
+    } else if (unchanged && !upgrade) {
       message = draft ? 'This source table already has a draft. Existing edits were preserved.'
         : 'This source table is already published.'
     } else if (draft) {
@@ -133,6 +187,10 @@ async function saveResult(client, job, raw) {
       } else {
         transaction.create({_id: receiptId, _type: 'rankImportReceipt', jobId: job._id})
       }
+      if (upgrade && published) {
+        snapshot.rows = withTopPercent(published.rows)
+        snapshot.expectedRankIds = published.expectedRankIds
+      }
       if (published) {
         // A revision to the same measurement period is another proposal. Preserve
         // its editorial caveat and corrections; the published version stays live.
@@ -140,13 +198,20 @@ async function saveResult(client, job, raw) {
         const priorRows = new Map(published.rows.map((r) => [normalizeRankLabel(r.label), r]))
         snapshot.rows = snapshot.rows.map((row) => {
           const prior = priorRows.get(normalizeRankLabel(row.label))
-          return prior?.correctedShare != null && prior.rankId === row.rankId
-            ? {...row, correctedShare: prior.correctedShare, reason: prior.reason}
-            : row
+          if (!prior || prior.rankId !== row.rankId ||
+              (prior.correctedShare == null && prior.correctedTopPercent == null)) return row
+          return {
+            ...row, reason: prior.reason,
+            ...(prior.correctedShare != null && {correctedShare: prior.correctedShare}),
+            ...(prior.correctedTopPercent != null && {correctedTopPercent: prior.correctedTopPercent}),
+          }
         })
       }
       transaction.create({...snapshot, _id: draftId})
-      for (const review of reviews) {
+      // Upgrading an old published document preserves its frozen mappings.
+      const pendingReviews = upgrade ? reviews.filter(review => snapshot.rows.some(row =>
+        !row.rankId && !row.dismissed && normalizeRankLabel(row.label) === normalizeRankLabel(review.label))) : reviews
+      for (const review of pendingReviews) {
         const current = latestDecisions.get(review._id)
         const pendingDraftIds = [...new Set([...(current?.pendingDraftIds || []), draftId])]
         if (current) {
@@ -159,8 +224,8 @@ async function saveResult(client, job, raw) {
           transaction.create({...review, pendingDraftIds})
         }
       }
-      message = reviews.length
-        ? `Draft saved with ${reviews.length} unrecognized rank label(s). Open Needs review.`
+      message = pendingReviews.length
+        ? `Draft saved with ${pendingReviews.length} unrecognized rank label(s). Open Needs review.`
         : published ? 'Updated source data saved as a draft. Review any retained corrections before publishing.'
           : 'Draft validated and ready for review.'
     }
@@ -179,9 +244,13 @@ async function saveResult(client, job, raw) {
 }
 
 export async function findJob(client) {
-  return client.fetch(`*[_type == "rankImportJob" && !(_id in path("drafts.**")) &&
+  // Old workers poll only rankImportJob. Regional jobs use a separate type so a
+  // worker installed before regional support cannot fulfill one from the archive.
+  return client.fetch(`*[_type in $jobTypes && !(_id in path("drafts.**")) && !(_id in path("versions.**")) &&
     (status == "queued" || (status == "running" && leaseUntil <= $now))
-  ] | order(requestedAt asc, _id asc)[0]`, {now: new Date().toISOString()}, {perspective: 'published'})
+  ] | order(requestedAt asc, _id asc)[0]`, {
+    jobTypes: ['rankImportJob', 'rankRegionalImportJob'], now: new Date().toISOString(),
+  }, {perspective: 'published'})
 }
 
 export async function processJob(client, request, collect) {
@@ -202,10 +271,16 @@ export async function processJob(client, request, collect) {
 
   let stage = 'collect'
   try {
-    checkRequest(job.game, job.requestedPeriod)
-    const raw = await collect(job.game, job.requestedPeriod)
-    if (raw.game !== job.game || (job.requestedPeriod && raw.period !== job.requestedPeriod)) {
-      throw new ImportIssue('The source returned a different game or measurement period than requested.')
+    const region = job.region ?? 'all'
+    const sourceMode = job.sourceMode ?? (job._type === 'rankRegionalImportJob' ? 'regional' : sourceModeFor(region))
+    if (job._type === 'rankRegionalImportJob' && sourceMode !== 'regional') {
+      throw new ImportIssue('This job requires a regional source.')
+    }
+    checkRequest(job.game, job.requestedPeriod, region, sourceMode)
+    const raw = await collect(job.game, job.requestedPeriod, region, sourceMode)
+    if (raw.game !== job.game || raw.region !== region || snapshotSourceMode(raw) !== sourceMode ||
+        (job.requestedPeriod && raw.period !== job.requestedPeriod)) {
+      throw new ImportIssue('The source returned a different game, region, source mode or measurement month than requested.')
     }
     stage = 'save'
     return await saveResult(client, job, raw)

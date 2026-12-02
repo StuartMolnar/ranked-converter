@@ -2,7 +2,7 @@ import {defineConfig} from 'sanity'
 import {structureTool, type StructureBuilder, type StructureResolver} from 'sanity/structure'
 import {api} from './environment'
 import {converterPage} from './schema/converter-page'
-import {rankDefinition, rankImportJob, rankNote, rankReview, rankSnapshot} from './schema/ranks'
+import {rankDefinition, rankImportJob, rankRegionalImportJob, rankNote, rankReview, rankSnapshot} from './schema/ranks'
 import {apiVersion, games} from './schema/fields'
 import {catalogList} from './components/RankCatalog'
 import {SitePreview} from './components/SitePreview'
@@ -50,7 +50,7 @@ export default defineConfig({
   title: 'Ranked Converter',
   plugins: [structureTool({structure, defaultDocumentNode: (S, {schemaType}) => docViews(S, schemaType)})],
   schema: {
-    types: [converterPage, rankDefinition, rankReview, rankSnapshot, rankImportJob, rankNote],
+    types: [converterPage, rankDefinition, rankReview, rankSnapshot, rankImportJob, rankRegionalImportJob, rankNote],
     templates: templates => [...templates, {
       id: 'catalog-rank', title: 'Catalog division', schemaType: 'rankDefinition',
       parameters: [{name: 'game', type: 'string'}, {name: 'name', type: 'string'}, {name: 'order', type: 'number'}],
@@ -61,7 +61,7 @@ export default defineConfig({
     singletons: ['converterPage'],
     newDocumentOptions: options => options.filter(item => item.templateId === 'rankNote'),
     actions: (actions, {schemaType}) => {
-      if (schemaType === 'rankImportJob' || schemaType === 'rankReview') return []
+      if (['rankImportJob', 'rankRegionalImportJob', 'rankReview'].includes(schemaType)) return []
       if (schemaType === 'rankSnapshot' || schemaType === 'rankDefinition') return actions.filter(action => !['duplicate','delete','unpublish'].includes(action.action || ''))
       if (schemaType === 'converterPage') return actions.filter(action => action.action !== 'duplicate')
       return actions

@@ -1,13 +1,19 @@
 import type { Dataset } from './datasets.ts'
-import { approvedPeriods, mergeCatalog, type GameId, type Rank, type RankSnapshot } from './rank-content.ts'
+import { approvedPeriods, mergeCatalog, type GameId, type Rank, type RankSnapshot, type RegionId } from './rank-content.ts'
 import { publishedQuery } from './published-query.ts'
 
 export interface SourceDataset extends Dataset {
+  measuredAt: string | null
+  playerCount: number | null
+  coverage: string | null
+  platform: "pc" | null
+  act: string | null
   collectedAt: string | null
   caveat: string | null
 }
 
 export interface Edition {
+  region: RegionId
   period: string
   datasets: Record<GameId, SourceDataset>
 }
@@ -49,7 +55,7 @@ interface PublishedRankDocuments {
 
 const query = `{
   "ranks": *[_type == "rankDefinition"]{_id,_type,game,name,order,aliases,explanation,"iconUrl":icon.asset->url},
-  "snapshots": *[_type == "rankSnapshot" && region == "all"]{_id,_type,game,region,queue,period,collectedAt,sourceName,sourceUrl,caveat,expectedRankIds,rows[]{_key,label,share,rankId,correctedShare,reason,dismissed}},
+  "snapshots": *[_type == "rankSnapshot"]{_id,_type,game,region,queue,period,collectedAt,measuredAt,playerCount,coverage,platform,act,sourceMode,sourceName,sourceUrl,sourceUrls,caveat,expectedRankIds,rows[]{_key,label,share,count,topPercent,rankId,correctedShare,correctedTopPercent,reason,dismissed}},
   "notes": *[_type == "rankNote"] | order(fromPeriod desc,_id){_id,game,fromPeriod,toPeriod,text,sourceUrl},
   "faqs": *[_id == "converterPage" && _type == "converterPage"][0].faqs[]{question,answer}
 }`
@@ -82,7 +88,12 @@ function validNote(note: LadderNote): boolean {
 }
 
 function forDisplay(dataset: Dataset, snapshot: RankSnapshot): SourceDataset {
-  return { ...dataset, collectedAt: snapshot.collectedAt || null, caveat: nonempty(snapshot.caveat) ? snapshot.caveat.trim() : null }
+  return {
+    ...dataset, measuredAt: snapshot.measuredAt || null, playerCount: snapshot.playerCount ?? null,
+    coverage: nonempty(snapshot.coverage) ? snapshot.coverage.trim() : null, platform: snapshot.platform || null,
+    act: nonempty(snapshot.act) ? snapshot.act.trim() : null, collectedAt: snapshot.collectedAt || null,
+    caveat: nonempty(snapshot.caveat) ? snapshot.caveat.trim() : null,
+  }
 }
 
 export function rankPageContent(docs?: Partial<PublishedRankDocuments> | null): RankPageContent {
@@ -90,8 +101,8 @@ export function rankPageContent(docs?: Partial<PublishedRankDocuments> | null): 
   const snapshots = Array.isArray(docs?.snapshots) ? docs.snapshots.filter(s => s && safeSourceUrl(s.sourceUrl)) : []
   let pairs = approvedPeriods(snapshots, catalog)
   if (!pairs.length) pairs = approvedPeriods([], mergeCatalog([]))
-  const editions = pairs.map(({ period, datasets, snapshots: pair }) => ({
-    period,
+  const editions = pairs.map(({ region, period, datasets, snapshots: pair }) => ({
+    region, period,
     datasets: { league: forDisplay(datasets.league, pair.league), valorant: forDisplay(datasets.valorant, pair.valorant) },
   }))
   const ranks = catalog.map(({game, name, iconUrl, explanation}) => ({

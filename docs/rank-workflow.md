@@ -25,15 +25,28 @@ npx sanity login
 npm run worker
 ```
 
-The worker uses that account’s permission to create jobs, review items and draft distributions. Leave its terminal running. Closing the Studio browser tab is fine. When the worker is offline, submissions stay queued for the next worker.
+The worker uses that account’s permission to create jobs, review items and draft distributions. After pulling a new version, stop the old worker with Ctrl+C and start it again with `npm run worker`. Regional jobs wait for a worker that supports them. Leave the worker terminal running. You can close the Studio browser tab while jobs run.
 
-1. Open **Data updates → Run scraper and view results**. Choose a game. Enter a measurement month or leave it empty for the latest table available for that game. Click **Run scraper**. The result links to the snapshot.
-2. For a first historical comparison, request **2026-04** for each game. Both source pages had an April table at verification time. The collector reads each game's all-region table and saves the month printed by the source. The collection timestamp records when the request ran.
-3. Open the draft and inspect the imported division percentages. To correct a value, enter the corrected percentage and a reason. The original stays in the row. An identical rerun preserves existing drafts and corrections. If a source has changed while a draft is being edited, the job reports the conflict and preserves the editor’s draft.
+1. Open **Data updates → Run scraper and view results**. Choose **League of Legends → Europe**, leave the month empty and click **Run scraper**. Repeat with **Valorant → Europe**. Each result links to its draft.
+2. Open a draft and check its source time, region coverage and ranked account count. The regional feeds provide the latest observation. Each snapshot uses the month of that observation. To revisit a historical Esports Tales table, select **All tracked regions → Esports Tales monthly archive** and enter its month, for example `2026-04`.
+3. Under **Top % by division**, inspect the imported cutoff. A top 15% cutoff means 15% of the ranked population is in this division or stronger. If 10% is above the division, the division itself contains 5%. Counts and the original share remain visible for auditing. To move the boundary, enter a **Corrected top %** and a reason. The adjacent division shares adjust to that boundary. The cutoffs must increase from strongest to weakest and end at 100%. An identical rerun preserves existing edits. If the source changes during review, the worker preserves the draft and reports the conflict.
 4. Open **Needs review** if a source label is unfamiliar. Check the source and its neighboring labels. Map a renamed label to a known division, add and publish a division with the right ladder position, or dismiss a stray row. A review decision can be reused if the same spelling appears again.
-5. Use **Comparison preview** on the snapshot to inspect the impact on specific ranks. Fix validation errors before publishing. Publish each game’s snapshot when you are satisfied. A month becomes selectable on the public converter once both games have a complete, approved all-region table for that month. A newer unpaired month leaves the previous comparison available.
+5. Open **Comparison preview** on a snapshot to see the impact on specific ranks. Fix validation errors, then publish each game's snapshot when you are satisfied. Refresh the converter and choose **Europe**. Each public comparison uses two complete, published snapshots for the same region, source mode and measurement month. An incomplete region or a newer unpaired month cannot borrow the other game's worldwide data.
 
 The June 2026 comparison is bundled as a starting point. In the verified April source tables the midpoint of League Gold II falls in Valorant Gold 2. The June tables put it in Gold 3. This gives you a visible check after both April drafts are published.
+
+### Regional coverage
+
+| Region in Studio | League of Legends Solo/Duo | Valorant PC Competitive |
+| --- | --- | --- |
+| North America | NA | NA |
+| Europe | EU West and EU Nordic & East | VStats Europe |
+| Korea | KR | KR |
+| Brazil | BR | BR |
+| Latin America | Latin America North and Latin America South | LATAM |
+| All tracked regions | The 15 servers listed by OP.GG | The VStats all-regions file |
+
+For pooled League tables the importer adds accounts in each division across the named servers, then divides by the pooled population. A larger server therefore contributes more players. The importer checks cumulative counts, server membership, roster consistency and measurement dates. Valorant uses the provider's published PC counts for the selected act and region. Its sample can undercount rare divisions such as Radiant. Each provider defines its own coverage. [League regional source](https://op.gg/lol/statistics/tiers?region=euw) · [Valorant regional source](https://www.vstats.gg/ranks?platform=pc&region=eu)
 
 ## Player-facing context
 
@@ -43,7 +56,7 @@ The June 2026 comparison is bundled as a starting point. In the verified April s
 
 ## Run a worker on another machine
 
-The same worker can run on a machine that stays online. For unattended use, set `SANITY_WRITE_TOKEN` through the host’s secret settings and run `node worker/run.mjs` from `studio/`. The token needs permission to read drafts and write import documents in the chosen dataset. The public converter and Studio browser do not use that token. A scheduler can run a single import using `node worker/run.mjs --game league` or specify a month with `--period 2026-04`.
+The same worker can run on a machine that stays online. For unattended use, set `SANITY_WRITE_TOKEN` through the host’s secret settings and run `node worker/run.mjs` from `studio/`. The token needs permission to read drafts and write import documents in the chosen dataset. A scheduler can import current regional counts with `node worker/run.mjs --game league --region eu`. The supported region arguments are `all`, `na`, `eu`, `kr`, `br` and `latam`. An existing command without a region keeps its historical Esports Tales behavior.
 
 To check a live table against the available catalog without creating documents, run `node worker/run.mjs --check --game league --period 2026-04` from `studio/`. This can use the public catalog anonymously. Signed-in worker runs can also read saved review decisions. [Worker entry point](../studio/worker/run.mjs)
 

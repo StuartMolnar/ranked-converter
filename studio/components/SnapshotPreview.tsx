@@ -53,7 +53,9 @@ export function SnapshotPreview({document}: {document: {displayed: Partial<Sanit
     {!data && !error && <p>Loading the published ladders…</p>}
     {comparison?.errors?.length ? <ul aria-label="Preview unavailable">{comparison.errors.map((message, i) => <li key={i}>{message}</li>)}</ul> : null}
     {proposed && comparison && <>
-      {comparison.targetIsDraft && <p>The other game also has an unpublished snapshot for this month. This preview assumes both are published. <IntentLink intent="edit" params={{id: comparison.targetId, type: 'rankSnapshot'}}>Open the other snapshot</IntentLink></p>}
+      <p>{proposed[game].scope}</p>
+      {comparison.trackedPairPreferred && <p>The converter already has a published tracked pair for this region and month. That pair takes priority over the archive comparison below.</p>}
+      {comparison.targetIsDraft && <p>The other game also has an unpublished snapshot for this region and month. This preview assumes both are published. <IntentLink intent="edit" params={{id: comparison.targetId, type: 'rankSnapshot'}}>Open the other snapshot</IntentLink></p>}
       <div className="rank-preview-controls">
         <label>Source game
           <select value={game} onChange={(e) => {setGame(e.target.value as GameId); setSelected('')}}>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {baselineSnapshots, snapshotErrors, baselineCatalog} from '../../frontend/lib/rank-content.ts'
-import {prepareImport, processJob, reviewId} from './import.mjs'
+import {findJob, prepareImport, processJob, reviewId} from './import.mjs'
 
 const league = baselineSnapshots.find((entry) => entry.game === 'league')
 function source() {
@@ -201,4 +201,165 @@ test('a single review tracks open drafts across source months', async () => {
   const issues = [...client.docs.values()].filter((doc) => doc._type === 'rankReview')
   assert.equal(issues.length, 1)
   assert.equal(issues[0].pendingDraftIds.length, 2)
+})
+
+function regionalSource(region = 'eu', measuredAt = '2026-06-18T00:00:00Z') {
+  const raw = source()
+  // Ten percent in the first rank and five percent in the next rank.
+  const counts = raw.rows.map((_, i) => i === 0 ? 1000 : i === 1 ? 500 : 100)
+  counts[counts.length - 1] += 10000 - counts.reduce((a, b) => a + b)
+  return {...raw, region, sourceMode: 'regional', sourceName: 'Example ladder', sourceUrl: 'https://example.org/ladder',
+    platform: 'pc', coverage: region === 'eu' ? 'EU West + EU Nordic & East' : region,
+    measuredAt, playerCount: 10000,
+    rows: raw.rows.map(({label}, i) => ({label, share: counts[i] / 100, count: counts[i]})),
+  }
+}
+
+test('regional snapshots capture inclusive percent from the top, sample counts and scope', () => {
+  const raw = regionalSource()
+  raw.sourceUrls = ['https://example.org/euw', 'https://example.org/eune']
+  const {snapshot} = prepareImport(raw, [], [])
+  assert.deepEqual(snapshot.sourceUrls, raw.sourceUrls)
+  assert.throws(() => prepareImport({...raw, sourceUrls: ['http://example.org/euw']}, [], []), /attribution/)
+  assert.equal(snapshot.rows[1].share, 5)
+  assert.equal(snapshot.rows[1].topPercent, 15)
+  assert.equal(snapshot.rows[1].count, 500)
+  assert.equal(snapshot.rows.at(-1).topPercent, 100)
+  assert.equal(snapshot.coverage, raw.coverage)
+  assert.equal(snapshot.measuredAt, raw.measuredAt)
+  assert.equal(snapshot.playerCount, 10000)
+  assert.notEqual(snapshot._id, prepareImport(regionalSource('na'), [], []).snapshot._id)
+  assert.notEqual(prepareImport(regionalSource('all'), [], []).snapshot._id, league._id)
+  assert.throws(() => prepareImport({...raw, sourceMode: 'archive'}, [], []), /archive/)
+  assert.throws(() => prepareImport({...raw, measuredAt: '2026-05-21'}, [], []), /dated/)
+  const changedCount = structuredClone(raw)
+  changedCount.rows[1].count -= 10
+  assert.throws(() => prepareImport(changedCount, [], []), /count/)
+})
+
+test('a worker forwards the region and source mode, and rejects a mismatched population', async () => {
+  const client = testClient()
+  const enqueueRegion = (id, region, sourceMode) => client.save({...enqueue(client, id), region, sourceMode})
+  const request = enqueueRegion('eu', 'eu')
+  assert.equal(await processJob(client, request, (...args) => {
+    assert.deepEqual(args, ['league', '2026-06', 'eu', 'regional'])
+    return regionalSource('na')
+  }), 'failed')
+  assert.match(client.docs.get('eu').message, /different game, region/)
+  const all = enqueueRegion('all', 'all', 'regional')
+  assert.equal(await processJob(client, all, source), 'failed')
+  assert.equal(client.docs.has('drafts.' + league._id), false)
+})
+
+test('a new measurement with identical shares is a draft revision; count changes and older polls preserve editors', async () => {
+  const client = testClient()
+  const queue = id => client.save({...enqueue(client, id), region: 'eu'})
+  const original = prepareImport(regionalSource(), [], []).snapshot
+  original.rows[1].correctedTopPercent = 14
+  original.rows[1].reason = 'Verified against the regional ladder'
+  const published = client.save(original)
+  const next = regionalSource('eu', '2026-06-19T00:00:00Z')
+  assert.equal(await processJob(client, queue('later'), () => next), 'completed')
+  const id = 'drafts.' + original._id
+  const draft = client.docs.get(id)
+  assert.equal(draft.measuredAt, next.measuredAt)
+  assert.equal(draft.rows[1].correctedTopPercent, 14)
+  assert.equal(draft.rows[1].reason, original.rows[1].reason)
+  assert.deepEqual(client.docs.get(original._id), published)
+  assert.equal(await processJob(client, queue('older'), () => regionalSource()), 'failed')
+  assert.match(client.docs.get('older').message, /older/)
+  assert.deepEqual(client.docs.get(id), draft)
+  const moreAccounts = {...next, playerCount: next.playerCount * 2, rows: next.rows.map(r => ({...r, count: r.count * 2}))}
+  assert.equal(await processJob(client, queue('resample'), () => moreAccounts), 'failed')
+  assert.deepEqual(client.docs.get(id), draft)
+})
+
+test('rerunning a legacy table stages or backfills cutoffs without losing old corrections or changing live content', async () => {
+  for (const draftAlreadyExists of [false, true]) {
+    const client = testClient()
+    const id = 'drafts.' + league._id
+    const old = {...league, _id: draftAlreadyExists ? id : league._id, rows: league.rows.map(row => {
+      const {topPercent, ...legacy} = row
+      return legacy
+    })}
+    old.rows[1].correctedShare = old.rows[1].share + 0.001
+    old.rows[1].reason = 'Historic adjustment'
+    const existing = client.save(old)
+    assert.equal(await processJob(client, enqueue(client, 'upgrade'), source), 'completed')
+    const draft = client.docs.get(id)
+    assert.equal(typeof draft.rows[1].topPercent, 'number')
+    assert.equal(draft.rows[1].correctedShare, old.rows[1].correctedShare)
+    assert.equal(draft.rows[1].reason, old.rows[1].reason)
+    if (!draftAlreadyExists) assert.deepEqual(client.docs.get(league._id), existing)
+    assert.equal(await processJob(client, enqueue(client, 'repeat-upgrade'), source), 'completed')
+    assert.deepEqual(client.docs.get(id), draft)
+  }
+})
+
+test('a stray source row can be reviewed before calculating inclusive cutoffs', () => {
+  const raw = source()
+  raw.rows.splice(1, 0, {label: 'Header subtotal', share: 5})
+  const open = prepareImport(raw, [], [])
+  assert.equal(open.reviews.length, 1)
+  assert.equal(open.snapshot.rows[0].topPercent, undefined)
+  const {snapshot, reviews} = prepareImport(raw, [], [{label: 'Header subtotal', status: 'dismissed'}])
+  assert.equal(reviews.length, 0)
+  assert.equal(snapshot.rows[1].dismissed, true)
+  assert.equal(snapshot.rows[1].topPercent, undefined)
+  assert.equal(snapshot.rows.at(-1).topPercent, 100)
+  assert.deepEqual(snapshotErrors(snapshot, baselineCatalog), [])
+})
+
+test('upgrading an archived source preserves its frozen rank mapping', async () => {
+  const client = testClient()
+  const old = structuredClone(league)
+  const raw = source()
+  const label = 'Historic name for challenger'
+  old.rows[0].label = label
+  raw.rows[0].label = label
+  for (const row of old.rows) delete row.topPercent
+  client.save(old)
+  assert.equal(await processJob(client, enqueue(client, 'historic-map'), () => raw), 'completed')
+  assert.equal(client.docs.has(reviewId('league', label)), false)
+  assert.equal(client.docs.get('drafts.' + old._id).rows[0].rankId, old.rows[0].rankId)
+})
+
+
+test('the worker polls both job types and safely retries an expired regional lease', async () => {
+  const client = testClient()
+  const expired = client.save({_id: 'regional-expired', _type: 'rankRegionalImportJob', game: 'league',
+    region: 'all', status: 'running', leaseUntil: '2000-01-01T00:00:00Z'})
+  const job = await findJob({...client, fetch: async (query, {jobTypes, now}, {perspective}) => {
+    assert.match(query, /_type in \$jobTypes/)
+    assert.match(query, /leaseUntil <= \$now/)
+    assert.deepEqual(jobTypes, ['rankImportJob', 'rankRegionalImportJob'])
+    assert.equal(perspective, 'published')
+    return jobTypes.includes(expired._type) && expired.leaseUntil < now ? expired : undefined
+  }})
+  const collector = (...args) => {
+    assert.deepEqual(args, ['league', undefined, 'all', 'regional'])
+    return regionalSource('all')
+  }
+  assert.equal(await processJob(client, job, collector), 'completed')
+  assert.equal(await processJob(client, expired, collector), 'skipped')
+  assert.equal(client.docs.has('drafts.' + league._id), false)
+  assert.equal(client.docs.get('drafts.' + client.docs.get(expired._id).snapshotId).sourceMode, 'regional')
+})
+
+test('an archived dismissal reopens for a regional label with ranked accounts', async () => {
+  const client = testClient()
+  const raw = regionalSource()
+  const label = 'Former archive subtotal'
+  raw.rows[1].label = label
+  const id = reviewId('league', label)
+  client.save({_id: id, _type: 'rankReview', game: 'league', label, status: 'dismissed'})
+  const job = client.save({_id: 'counted-rank', _type: 'rankRegionalImportJob', game: 'league', region: 'eu', status: 'queued'})
+  assert.equal(await processJob(client, job, () => raw), 'completed')
+  const draftId = 'drafts.' + client.docs.get(job._id).snapshotId
+  const rank = client.docs.get(draftId).rows[1]
+  assert.equal(rank.count, 500)
+  assert.equal(rank.dismissed, undefined)
+  assert.equal(rank.rankId, undefined)
+  assert.equal(client.docs.get(id).status, 'open')
+  assert.deepEqual(client.docs.get(id).pendingDraftIds, [draftId])
 })

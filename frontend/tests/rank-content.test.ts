@@ -4,7 +4,7 @@ import { datasets } from "../lib/datasets.ts";
 import { compareRank, type GameId } from "../lib/ranks.ts";
 import {
   approvedPeriods, baselineCatalog, baselineSnapshots, mergeCatalog, rankId, ranksForGame, rosterForPeriod,
-  resolveRankLabel, snapshotDataset, snapshotErrors, snapshotId, type Rank, type RankSnapshot,
+  resolveRankLabel, snapshotBands, withTopPercent, snapshotDataset, snapshotErrors, snapshotId, type Rank, type RankSnapshot,
 } from "../lib/rank-content.ts";
 
 function snapshot(game: GameId, period = "2026-07"): RankSnapshot {
@@ -110,4 +110,78 @@ test("the importer uses the roster active in the measured month, independent of 
   const included = (month: string) => rosterForPeriod(catalog, "league", month).some(r => r._id === gold._id);
   assert.deepEqual(["2026-04", "2026-05", "2026-07", "2026-08"].map(included), [false, true, true, false]);
   assert.equal(approvedPeriods([], catalog)[0].datasets.league.ranks.length, 31);
+});
+
+function regional(game: GameId, region: string, period = "2026-06"): RankSnapshot {
+  const doc = snapshot(game, period);
+  Object.assign(doc, {region, sourceMode: "regional", measuredAt: period + "-15", platform: "pc", coverage: region,
+    _id: snapshotId(game, region, doc.queue, period, "regional")});
+  const counts = doc.rows.map(row => Math.round(row.share * 1000));
+  doc.playerCount = counts.reduce((a,b) => a + b);
+  doc.rows = withTopPercent(doc.rows.map((row, i) => ({ ...row, count: counts[i], share: counts[i] / doc.playerCount! * 100 })));
+  return doc;
+}
+
+test("Top % is the inclusive cutoff; adjusting one boundary changes its two neighboring bands", () => {
+  const rows = withTopPercent([["Diamond",10],["Platinum",5],["Gold",85]].map(([label,share],i) =>
+    ({_key: String(i), label: String(label), share: Number(share)})));
+  assert.deepEqual(rows.map(row => row.topPercent), [10, 15, 100]);
+  rows[1].correctedTopPercent = 17;
+  assert.deepEqual(snapshotBands(rows).map(band => [band.topStart, band.topEnd]), [[0,10],[10,17],[17,100]]);
+  assert.equal(rows[1].share, 5);
+  assert.equal(rows[1].topPercent, 15);
+  rows[1].correctedTopPercent = 9;
+  assert.throws(() => snapshotBands(rows), /increase/);
+  rows[1].correctedTopPercent = undefined;
+  rows[2].correctedTopPercent = 99;
+  assert.throws(() => snapshotBands(rows), /100/);
+});
+
+test("top cutoffs preserve historical share corrections and require a reason for editorial overrides", () => {
+  const old = snapshot("league");
+  old.rows[3].correctedShare = old.rows[3].share + .01;
+  old.rows[3].reason = "Historical correction";
+  const upgraded = {...old, rows: withTopPercent(old.rows)};
+  assert.deepEqual(snapshotDataset(upgraded, baselineCatalog), snapshotDataset(old, baselineCatalog));
+  upgraded.rows[2].correctedTopPercent = 0.9;
+  assert.match(snapshotErrors(upgraded, baselineCatalog).join(" "), /reason/);
+  upgraded.rows[2].reason = "Verified cutoff";
+  assert.deepEqual(snapshotErrors(upgraded, baselineCatalog), []);
+  assert.equal(snapshotDataset(upgraded, baselineCatalog).ranks[2].topEnd, 0.9);
+  upgraded.rows[2].topPercent = 0.6;
+  assert.match(snapshotErrors(upgraded, baselineCatalog).join(" "), /cumulative/);
+});
+
+test("same-month regional pairs stay isolated, including the archive and tracked all-region editions", () => {
+  const eu = regional("league", "eu"), na = regional("valorant", "na");
+  const trackedLeague = regional("league", "all");
+  const partial = approvedPeriods([eu, na, trackedLeague], baselineCatalog);
+  assert.equal(partial.length, 1);
+  assert.equal(partial[0].snapshots.league._id, baselineSnapshots[0]._id);
+  const [tracked, european] = approvedPeriods([eu, na, regional("valorant", "eu"), trackedLeague, regional("valorant", "all")], baselineCatalog);
+  assert.deepEqual([tracked.region, european.region], ["all", "eu"]);
+  assert.equal(tracked.snapshots.league._id, trackedLeague._id);
+  assert.equal(european.snapshots.league._id, eu._id);
+});
+
+test("explicit regional snapshots require a dated matching population and consistent division counts", () => {
+  const bad = [
+    (doc: RankSnapshot) => { delete doc.coverage; },
+    (doc: RankSnapshot) => { for (const row of doc.rows) delete row.topPercent; },
+    (doc: RankSnapshot) => {
+      doc.rows[0].dismissed = true;
+      doc.expectedRankIds.shift();
+      doc.rows = withTopPercent(doc.rows);
+    },
+    (doc: RankSnapshot) => { doc.measuredAt = "2025-09-05"; },
+    (doc: RankSnapshot) => { delete doc.platform; },
+    (doc: RankSnapshot) => { doc.rows[3].count! += 1; },
+    (doc: RankSnapshot) => { doc.playerCount! += 300; },
+    (doc: RankSnapshot) => { doc.sourceMode = "archive"; },
+  ];
+  for (const mutate of bad) {
+    const doc = regional("league", "eu");
+    mutate(doc);
+    assert.ok(snapshotErrors(doc, baselineCatalog).length);
+  }
 });

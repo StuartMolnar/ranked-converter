@@ -1,7 +1,20 @@
 import { baselineShares, datasets, type Dataset } from "./datasets.ts";
-import { buildRankBands, type GameId, type RankShare } from "./ranks.ts";
+import { buildRankBands, type GameId, type RankBand } from "./ranks.ts";
 
 export type { GameId } from "./ranks.ts";
+
+export const regionLabels = {
+  all: "All tracked regions", na: "North America", eu: "Europe", kr: "Korea", br: "Brazil", latam: "Latin America",
+} as const;
+export type RegionId = keyof typeof regionLabels;
+
+export function importJobType(sourceMode: "archive" | "regional") {
+  return sourceMode === "regional" ? "rankRegionalImportJob" : "rankImportJob";
+}
+
+export function isRegion(value: unknown): value is RegionId {
+  return typeof value === "string" && Object.hasOwn(regionLabels, value);
+}
 
 export interface Rank {
   _id: string;
@@ -22,6 +35,10 @@ export interface SnapshotRow {
   _key: string;
   label: string;
   share: number;
+  count?: number;
+  /** Percentage at this division or higher. Older imports only contain shares. */
+  topPercent?: number;
+  correctedTopPercent?: number;
   rankId?: string;
   correctedShare?: number;
   reason?: string;
@@ -36,7 +53,14 @@ export interface RankSnapshot {
   region: string;
   queue: string;
   collectedAt?: string;
+  measuredAt?: string;
+  playerCount?: number;
+  platform?: "pc";
+  coverage?: string;
+  act?: string;
+  sourceMode?: "archive" | "regional";
   sourceUrl: string;
+  sourceUrls?: string[];
   sourceName: string;
   caveat?: string;
   expectedRankIds: string[];
@@ -44,6 +68,7 @@ export interface RankSnapshot {
 }
 
 export interface ComparisonPeriod {
+  region: RegionId;
   /** YYYY-MM, the source's measurement month. */
   period: string;
   snapshots: Record<GameId, RankSnapshot>;
@@ -63,8 +88,9 @@ export function rankId(game: GameId, name: string): string {
   return `rank-${game}-${slug}`;
 }
 
-export function snapshotId(game: GameId, region: string, queue: string, period: string): string {
-  return `snapshot-${game}-${region}-${queue}-${period}`;
+export function snapshotId(game: GameId, region: string, queue: string, period: string, sourceMode?: RankSnapshot["sourceMode"]): string {
+  const area = region === "all" && sourceMode === "regional" ? "all-tracked" : region;
+  return `snapshot-${game}-${area}-${queue}-${period}`;
 }
 
 export const baselineCatalog: Rank[] = games.flatMap(game => baselineShares[game].map(([name], i) => ({
@@ -149,26 +175,97 @@ function validShare(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 100;
 }
 
+/** Recalculate imported, inclusive cutoffs after scraping or dismissing a source row. */
+export function withTopPercent(rows: readonly SnapshotRow[]): SnapshotRow[] {
+  const bands = buildRankBands(rows.filter(row => !row.dismissed).map(row => [row.label, row.share]));
+  let index = 0;
+  return rows.map(row => {
+    if (!row.dismissed) return { ...row, topPercent: bands[index++].topEnd };
+    const { topPercent, ...dismissedRow } = row;
+    return dismissedRow;
+  });
+}
+
+/** Source order determines the shared boundaries of adjacent divisions. */
+export function snapshotBands(rows: readonly SnapshotRow[]): RankBand[] {
+  const active = rows.filter(row => !row.dismissed);
+  const hasCutoffs = active.some(row => row.topPercent != null);
+  if (hasCutoffs) {
+    const imported = buildRankBands(active.map(row => [row.label, row.share]));
+    if (active.some((row, index) => !validShare(row.topPercent) ||
+        Math.abs(row.topPercent - imported[index].topEnd) > 1e-8)) {
+      throw new Error("Imported Top % cutoffs must match the cumulative source shares.");
+    }
+  }
+  // Preserve the historical behavior of share-based edits, including proportional normalization.
+  const useShares = !hasCutoffs || active.some(row => row.correctedShare != null);
+  const legacy = useShares ? buildRankBands(active.map(row => [row.label, row.correctedShare ?? row.share])) : null;
+  let previous = 0;
+  return active.map((row, index) => {
+    const end = row.correctedTopPercent ?? legacy?.[index].topEnd ?? row.topPercent!;
+    if (!validShare(end) || end <= previous || (index === active.length - 1 && end !== 100)) {
+      throw new Error("Top % cutoffs must increase from the strongest division to exactly 100% at the weakest.");
+    }
+    const band = { name: row.label, topStart: previous, topEnd: end, share: end - previous };
+    previous = end;
+    return band;
+  });
+}
+
+/** Regional sources publish counts from a dated PC population. Validate the raw denominator before any edits. */
+export function regionalPopulationError(snapshot: RankSnapshot): string | undefined {
+  const {measuredAt, playerCount, coverage, platform, act} = snapshot;
+  if (typeof measuredAt !== "string" || !Number.isFinite(Date.parse(measuredAt)) ||
+      new Date(measuredAt).toISOString().slice(0, 7) !== snapshot.period ||
+      typeof playerCount !== "number" || !Number.isSafeInteger(playerCount) || playerCount < 1 ||
+      !nonempty(coverage) || platform !== "pc" || (act != null && !nonempty(act))) {
+    return "Regional data requires a dated PC population, its player count and server coverage.";
+  }
+  if (!Array.isArray(snapshot.rows) || !snapshot.rows.length) return "Regional data needs a row for each division.";
+  let counted = 0;
+  for (const row of snapshot.rows) {
+    if (typeof row?.count !== "number" || !Number.isSafeInteger(row.count) || row.count < 0 ||
+        !Number.isFinite(row.share) || Math.abs(row.share - row.count / playerCount * 100) > 0.000001) {
+      return "A regional source row disagrees with its ranked player count.";
+    }
+    if (!row.dismissed) counted += row.count;
+  }
+  if (counted !== playerCount) return "Regional division counts must add up to the source player count.";
+}
+
 /** Validate against the roster captured at import. Later additions to the catalog do not invalidate history. */
 export function snapshotErrors(snapshot: RankSnapshot, catalog: readonly Rank[]): string[] {
   if (!snapshot || !isGame(snapshot.game)) return ["Select a supported game."];
   const errors: string[] = [];
   if (snapshot._type !== "rankSnapshot") errors.push("Expected a rank snapshot document.");
   if (typeof snapshot.period !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(snapshot.period)) errors.push("Use a measurement month in YYYY-MM format.");
-  if (snapshot.region !== "all" && snapshot.region !== "na") errors.push("Choose a supported region.");
+  if (!isRegion(snapshot.region)) errors.push("Choose a supported region.");
   if (snapshot.queue !== gameQueues[snapshot.game]) errors.push("The queue does not match the selected game.");
-  const id = snapshotId(snapshot.game, snapshot.region, snapshot.queue, snapshot.period);
+  const id = snapshotId(snapshot.game, snapshot.region, snapshot.queue, snapshot.period, snapshot.sourceMode);
   if (snapshot._id !== id && snapshot._id !== `drafts.${id}`) errors.push("The document ID must match its game, region, queue and month.");
   if (!nonempty(snapshot.sourceName) || !isSourceUrl(snapshot.sourceUrl)) errors.push("A source name and a valid source URL are required.");
   if (snapshot.collectedAt != null && (typeof snapshot.collectedAt !== "string" || !Number.isFinite(Date.parse(snapshot.collectedAt)))) {
     errors.push("The collection timestamp is invalid.");
+  }
+  if (snapshot.sourceMode !== "regional" && snapshot.measuredAt != null && (typeof snapshot.measuredAt !== "string" || !Number.isFinite(Date.parse(snapshot.measuredAt)))) {
+    errors.push("The source measurement date is invalid.");
+  }
+  if (snapshot.sourceMode !== "regional" && snapshot.playerCount != null && (!Number.isSafeInteger(snapshot.playerCount) || snapshot.playerCount <= 0)) {
+    errors.push("The total player count must be a positive whole number.");
+  }
+  if (snapshot.sourceMode !== "regional" && snapshot.platform != null && snapshot.platform !== "pc") errors.push("Only PC ladders are supported.");
+  if (snapshot.sourceMode != null && snapshot.sourceMode !== "archive" && snapshot.sourceMode !== "regional") errors.push("Select a supported source.");
+  if (snapshot.sourceUrls != null && (!Array.isArray(snapshot.sourceUrls) || !snapshot.sourceUrls.every(isSourceUrl))) errors.push("Each source link needs a valid URL.");
+  if (snapshot.sourceMode === "archive" && snapshot.region !== "all") errors.push("Archived ladders must use all regions.");
+  if (snapshot.sourceMode === "regional") {
+    const populationIssue = regionalPopulationError(snapshot);
+    if (populationIssue) errors.push(populationIssue);
   }
   if (!Array.isArray(snapshot.rows) || !snapshot.rows.length) return [...errors, "The scrape returned no rows."];
   const expected = snapshot.expectedRankIds;
   if (!Array.isArray(expected) || !expected.length || !expected.every(nonempty)) return [...errors, "The snapshot needs an ordered roster."];
   if (new Set(expected).size !== expected.length) errors.push("The expected roster contains duplicate ranks.");
   const names = new Map(catalog.filter(rank => rank.game === snapshot.game).map(rank => [rank._id, rank.name]));
-  const shares: RankShare[] = [];
   const ids: string[] = [];
   for (const row of snapshot.rows) {
     if (!row || !nonempty(row.label)) {
@@ -177,9 +274,12 @@ export function snapshotErrors(snapshot: RankSnapshot, catalog: readonly Rank[])
     }
     if (row.dismissed === true) continue;
     if (row.dismissed != null && typeof row.dismissed !== "boolean") errors.push(`Invalid dismissal for "${row.label}".`);
+    if (snapshot.sourceMode === "regional" && row.topPercent == null) errors.push(`Missing imported Top % for "${row.label}".`);
     if (!validShare(row.share)) errors.push(`Invalid scraped percentage for "${row.label}".`);
-    const corrected = row.correctedShare != null;
-    if (corrected && (!validShare(row.correctedShare) || !nonempty(row.reason))) {
+    if (row.count != null && (!Number.isSafeInteger(row.count) || row.count < 0)) errors.push(`Invalid player count for "${row.label}".`);
+    if ((row.correctedShare != null && !validShare(row.correctedShare)) ||
+        (row.correctedTopPercent != null && !validShare(row.correctedTopPercent)) ||
+        ((row.correctedTopPercent != null || row.correctedShare != null) && !nonempty(row.reason))) {
       errors.push(`A correction for "${row.label}" needs a valid percentage and a reason.`);
     }
     const name = row.rankId ? names.get(row.rankId) : undefined;
@@ -188,13 +288,12 @@ export function snapshotErrors(snapshot: RankSnapshot, catalog: readonly Rank[])
       continue;
     }
     ids.push(row.rankId);
-    shares.push([name, row.correctedShare ?? row.share]);
   }
   if (ids.length !== expected.length || expected.some((id, i) => ids[i] !== id)) {
     errors.push("The mapped rows must cover the full expected roster exactly once in strongest-to-weakest order.");
   }
   try {
-    buildRankBands(shares);
+    snapshotBands(snapshot.rows);
   } catch (err) {
     errors.push(err instanceof Error ? err.message : "Invalid distribution.");
   }
@@ -210,34 +309,39 @@ export function snapshotDataset(snapshot: RankSnapshot, catalog: readonly Rank[]
   const errors = snapshotErrors(snapshot, catalog);
   if (errors.length) throw new Error(errors.join(" "));
   const names = new Map(catalog.map(rank => [rank._id, rank.name]));
-  const rows = snapshot.rows.filter(row => !row.dismissed).map((row): RankShare => [
-    names.get(row.rankId!)!, row.correctedShare ?? row.share,
-  ]);
-  const region = snapshot.region === "all" ? "All regions" : "North America";
+  const active = snapshot.rows.filter(row => !row.dismissed);
+  const ranks = snapshotBands(active).map((band, index) => ({ ...band, name: names.get(active[index].rankId!)! }));
+  const region = snapshot.region === "all" && snapshot.sourceMode !== "regional" ? "All regions" : regionLabels[snapshot.region as RegionId];
   const queue = snapshot.game === "league" ? "Solo queue" : "Competitive";
   return {
     name: datasets[snapshot.game].name, period: formatPeriod(snapshot.period), scope: `${queue} · ${region}`,
-    sourceName: snapshot.sourceName, sourceUrl: snapshot.sourceUrl, ranks: buildRankBands(rows),
+    sourceName: snapshot.sourceName, sourceUrl: snapshot.sourceUrl, ranks,
   };
 }
 
-/** Public comparisons pair two complete all-region distributions from the same month. */
+export function snapshotSourceMode(snapshot: RankSnapshot): "archive" | "regional" {
+  return snapshot.sourceMode ?? (snapshot.region === "all" ? "archive" : "regional");
+}
+
+/** Published ladders must agree on the region, measurement month and source coverage. */
 export function approvedPeriods(published: readonly RankSnapshot[], catalog: readonly Rank[]): ComparisonPeriod[] {
-  const months = new Map<string, Partial<Record<GameId, RankSnapshot>>>();
+  const groups = new Map<string, Partial<Record<GameId, RankSnapshot>>>();
   for (const snapshot of [...baselineSnapshots, ...published]) {
     if (!snapshot || typeof snapshot._id !== "string" || snapshot._id.startsWith("drafts.") ||
-        snapshot.region !== "all" || snapshotErrors(snapshot, catalog).length) continue;
-    const pair = months.get(snapshot.period) ?? {};
-    pair[snapshot.game] = snapshot;
-    months.set(snapshot.period, pair);
+        !isRegion(snapshot.region) || snapshotErrors(snapshot, catalog).length) continue;
+    const key = `${snapshot.region}:${snapshot.period}:${snapshotSourceMode(snapshot)}`;
+    const group = groups.get(key) ?? {};
+    group[snapshot.game] = snapshot;
+    groups.set(key, group);
   }
-  const periods: ComparisonPeriod[] = [];
-  for (const [period, { league, valorant }] of months) {
-    if (league && valorant) {
-      periods.push({ period, snapshots: { league, valorant }, datasets: {
-        league: snapshotDataset(league, catalog), valorant: snapshotDataset(valorant, catalog),
-      } });
-    }
+  const editions = new Map<string, ComparisonPeriod>();
+  for (const {league, valorant} of groups.values()) {
+    if (!league || !valorant) continue;
+    const key = `${league.region}:${league.period}`;
+    if (editions.has(key) && league.sourceMode !== "regional") continue;
+    editions.set(key, { region: league.region as RegionId, period: league.period, snapshots: { league, valorant }, datasets: {
+      league: snapshotDataset(league, catalog), valorant: snapshotDataset(valorant, catalog),
+    } });
   }
-  return periods.sort((a, b) => b.period.localeCompare(a.period));
+  return [...editions.values()].sort((a, b) => b.period.localeCompare(a.period) || a.region.localeCompare(b.region));
 }

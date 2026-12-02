@@ -2,15 +2,22 @@ import {randomUUID} from 'node:crypto'
 import {parseArgs} from 'node:util'
 import {setTimeout as delay} from 'node:timers/promises'
 import {getCliClient} from 'sanity/cli'
+import {importJobType} from '../../frontend/lib/rank-content.ts'
 import {collect} from './collect.mjs'
 import {checkRequest, findJob, prepareImport, processJob, readCatalog} from './import.mjs'
 
 async function main() {
   const {values} = parseArgs({options: {
-    game: {type: 'string'}, period: {type: 'string'}, once: {type: 'boolean'}, check: {type: 'boolean'},
+    game: {type: 'string'}, period: {type: 'string'}, region: {type: 'string'}, source: {type: 'string'},
+    once: {type: 'boolean'}, check: {type: 'boolean'},
   }})
-  if ((values.period || values.check) && !values.game) throw new Error('--period and --check require --game.')
-  if (values.game) checkRequest(values.game, values.period)
+  if ((values.period || values.region || values.source || values.check) && !values.game) {
+    throw new Error('--period, --region, --source and --check require --game.')
+  }
+  const region = values.region ?? 'all'
+  // Existing scheduled commands use the Esports Tales archive. Explicit region requests default to the new feeds.
+  const sourceMode = values.source ?? (values.region === undefined ? 'archive' : 'regional')
+  if (values.game) checkRequest(values.game, values.period, region, sourceMode)
   const token = process.env.SANITY_WRITE_TOKEN || process.env.SANITY_AUTH_TOKEN
   const client = getCliClient({
     apiVersion: '2025-02-19', useCdn: false, perspective: 'published',
@@ -18,10 +25,11 @@ async function main() {
   })
 
   if (values.check) {
-    const raw = await collect(values.game, values.period)
+    const raw = await collect(values.game, values.period, region, sourceMode)
     const {definitions, decisions} = await readCatalog(client, values.game)
     const {snapshot, reviews} = prepareImport(raw, definitions, decisions)
-    console.log(`${snapshot._id}: ${snapshot.rows.length} rows, ${reviews.length} unknown labels. Read-only check.`)
+    const population = snapshot.playerCount == null ? '' : ` ${snapshot.playerCount.toLocaleString('en-US')} ranked accounts.`
+    console.log(`${snapshot._id}: ${snapshot.rows.length} rows from ${snapshot.sourceName}, ${reviews.length} unknown labels.${population} Read-only check.`)
     return
   }
   if (!client.config().token) throw new Error('Run npx sanity login followed by npm run worker, or configure a server-side Sanity write token.')
@@ -30,8 +38,9 @@ async function main() {
   const {projectId, dataset} = client.config()
   console.log(`Rank importer connected to ${projectId}/${dataset}.`)
   if (values.game) {
+    const jobType = importJobType(sourceMode)
     const request = await client.create({
-      _id: 'rankImportJob.' + randomUUID(), _type: 'rankImportJob', game: values.game,
+      _id: jobType + '.' + randomUUID(), _type: jobType, game: values.game, region, sourceMode,
       status: 'queued', requestedAt: new Date().toISOString(),
       ...(values.period && {requestedPeriod: values.period}),
     })

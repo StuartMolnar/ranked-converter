@@ -1,4 +1,7 @@
 import { parse } from 'parse5'
+import {collectLeagueRegion} from './league-regional.mjs'
+import {collectValorantRegion} from './valorant-regions.mjs'
+import {checkRequest} from './import.mjs'
 
 const sources = {
   league: {
@@ -132,7 +135,12 @@ export function parseDistribution(game, html, requestedPeriod, collectedAt = new
   }
 }
 
-export async function collect(game, requestedPeriod) {
+export async function collect(game, requestedPeriod, region = 'all', sourceMode = region === 'all' ? 'archive' : 'regional') {
+  checkRequest(game, requestedPeriod, region, sourceMode)
+  if (sourceMode === 'regional') {
+    const readRegion = game === 'league' ? collectLeagueRegion : collectValorantRegion
+    return {...await readRegion(region, requestedPeriod), sourceMode}
+  }
   const { url } = sourceFor(game)
   const response = await fetch(url, {
     headers: { Accept: 'text/html', 'User-Agent': 'RankAtlas/1.0 (public rank distribution reader)' },
@@ -141,5 +149,5 @@ export async function collect(game, requestedPeriod) {
   })
   if (!response.ok) throw new Error(`Esports Tales returned HTTP ${response.status}.`)
   if (!response.headers.get('content-type')?.includes('text/html')) throw new Error('Esports Tales did not return an HTML article.')
-  return parseDistribution(game, await response.text(), requestedPeriod)
+  return {...parseDistribution(game, await response.text(), requestedPeriod), sourceMode}
 }

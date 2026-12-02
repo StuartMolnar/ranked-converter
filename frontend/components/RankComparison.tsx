@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Dataset } from "../lib/datasets";
 import type { Edition, RankPageContent } from "../lib/rank-reader";
+import { regionLabels, type RegionId } from "../lib/rank-content";
 import { compareRank, type GameId, type RankBand } from "../lib/ranks";
 import { Icon, RankBadge } from "./Marks";
 
@@ -8,6 +9,10 @@ export const gameIds: readonly GameId[] = ["league", "valorant"];
 
 function percent(value: number) {
   return value.toLocaleString("en-US", { maximumFractionDigits: value > 0 && value < 0.1 ? 4 : 2 }) + "%";
+}
+
+function dateLabel(date: string) {
+  return new Date(date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 function range(band: RankBand) {
@@ -62,7 +67,14 @@ function AboutData({ edition, notes }: {edition: Edition; notes: RankPageContent
             <span><strong>{data.name}</strong><span className="source-meta block">{data.scope}</span></span>
             <span className="source-site inline-flex items-center gap-1.5">{data.sourceName}<Icon name="external" size={14}/></span>
           </a>
-          <p className="source-meta">Measured {data.period}{data.collectedAt && <> · Collected <time dateTime={data.collectedAt}>{new Date(data.collectedAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}</time></>}</p>
+          <p className="source-meta">
+            Measured {data.measuredAt ? <time dateTime={data.measuredAt}>{dateLabel(data.measuredAt)}</time> : data.period}
+            {data.collectedAt && <> · Collected <time dateTime={data.collectedAt}>{dateLabel(data.collectedAt)}</time></>}
+          </p>
+          {data.coverage && <p className="source-meta">{data.coverage}</p>}
+          {(data.platform || data.act || data.playerCount != null) && <p className="source-meta">
+            {[data.platform?.toUpperCase(), data.act, data.playerCount != null ? data.playerCount.toLocaleString("en-US") + " ranked accounts" : null].filter(Boolean).join(" · ")}
+          </p>}
           {data.caveat && <p className="source-context">{data.caveat}</p>}
           {relevant.map(note => <p className="source-context" key={note._id}>{note.text} <a href={note.sourceUrl}>Source</a></p>)}
         </div>;
@@ -75,8 +87,10 @@ export interface PreviewRank { game: GameId; name: string }
 
 export default function RankComparison({ content, previewRank }: { content: RankPageContent; previewRank?: PreviewRank }) {
   const [game, setGame] = useState<GameId>(previewRank?.game ?? "league");
-  const [period, setPeriod] = useState(content.editions[0].period);
-  const edition = content.editions.find(candidate => candidate.period === period) ?? content.editions[0];
+  const [choice, setChoice] = useState({region: content.editions[0].region, period: content.editions[0].period});
+  const edition = content.editions.find(item => item.region === choice.region && item.period === choice.period) ?? content.editions[0];
+  const months = content.editions.filter(item => item.region === edition.region);
+  const regions = new Set(content.editions.map(item => item.region));
   const { datasets } = edition;
   const [rank, setRank] = useState(() => previewRank && datasets[game].ranks.some(item => item.name === previewRank.name)
     ? previewRank.name : startingRank(game, datasets[game].ranks));
@@ -93,24 +107,36 @@ export default function RankComparison({ content, previewRank }: { content: Rank
     setRank(startingRank(next, datasets[next].ranks));
   }
 
-  function changePeriod(nextPeriod: string) {
-    const next = content.editions.find(item => item.period === nextPeriod);
+  function changeEdition(region: string, period: string) {
+    const next = content.editions.find(item => item.region === region && item.period === period)
+      ?? content.editions.find(item => item.region === region);
     if (!next) return;
     const ranks = next.datasets[game].ranks;
     if (rank && !ranks.some(item => item.name === rank)) setRank(startingRank(game, ranks));
-    setPeriod(nextPeriod);
+    setChoice({region: next.region, period: next.period});
   }
 
   return (
     <section id="converter" className="converter-section scroll-mt-4" aria-labelledby="comparison-title">
       <div className="section-heading flex flex-wrap items-center justify-between gap-3">
         <h2 id="comparison-title" className="heading-lg">Compare ranks</h2>
-        {content.editions.length > 1 ? <label className="edition-choice">
-          <Icon name="calendar" size={15}/> Comparison month
-          <select value={edition.period} onChange={event => changePeriod(event.target.value)}>
-            {content.editions.map(item => <option key={item.period} value={item.period}>{item.datasets.league.period}</option>)}
-          </select>
-        </label> : <a href="#sources" className="snapshot-link inline-flex items-center gap-2"><Icon name="calendar" size={15}/>Historical snapshot · {sourceGame.period}</a>}
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="edition-choice">Region
+            <select value={edition.region} onChange={event => changeEdition(event.target.value, edition.period)}>
+              {Object.entries(regionLabels).map(([id, label]) =>
+                <option key={id} value={id} disabled={!regions.has(id as RegionId)}>
+                  {label}{regions.has(id as RegionId) ? "" : " (awaiting data)"}
+                </option>
+              )}
+            </select>
+          </label>
+          {months.length > 1 ? <label className="edition-choice">
+            <Icon name="calendar" size={15}/> Comparison month
+            <select value={edition.period} onChange={event => changeEdition(edition.region, event.target.value)}>
+              {months.map(item => <option key={item.period} value={item.period}>{item.datasets.league.period}</option>)}
+            </select>
+          </label> : <a href="#sources" className="snapshot-link inline-flex items-center gap-2"><Icon name="calendar" size={15}/>{sourceGame.period}</a>}
+        </div>
       </div>
       <div className="comparison-box">
         <div className="comparison-panels grid md:grid-cols-2">
@@ -134,6 +160,7 @@ export default function RankComparison({ content, previewRank }: { content: Rank
               </select>
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"><Icon name="chevron"/></span>
             </div>
+            {match && <p className="rank-explanation">{match.source.name} or higher is the top {percent(match.source.topEnd)}.</p>}
             {sourceRank?.explanation && <p className="rank-explanation">{sourceRank.explanation}</p>}
             <noscript><p className="mt-3 text-sm">Enable JavaScript to compare another rank.</p></noscript>
           </div>
