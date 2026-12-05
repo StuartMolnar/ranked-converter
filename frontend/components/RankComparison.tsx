@@ -31,8 +31,9 @@ function startingRank(game: GameId, ranks: readonly RankBand[]) {
   return ranks.find((rank) => rank.name === preferred)?.name ?? ranks[0]?.name ?? "";
 }
 
-function PercentilePlot({ source, target, overlap, sourceGame, targetGame }: {
+function PercentilePlot({ source, target, overlap, sourceGame, targetGame, sourceIconUrl, targetIconUrl }: {
   source: RankBand; target: RankBand; overlap: PercentileRange; sourceGame: Dataset; targetGame: Dataset;
+  sourceIconUrl?: string | null; targetIconUrl?: string | null;
 }) {
   // Draw both intervals on one local, linear scale so even the topmost divisions remain legible.
   const first = Math.min(source.topStart, target.topStart);
@@ -47,12 +48,17 @@ function PercentilePlot({ source, target, overlap, sourceGame, targetGame }: {
     width: `${(topEnd - topStart) / span * 100}%`,
   });
   const rows = [
-    { label: sourceGame.name, band: source, style: "source" },
-    { label: targetGame.name, band: target, style: "target" },
+    { label: sourceGame.name, band: source, iconUrl: sourceIconUrl, style: "source" },
+    { label: targetGame.name, band: target, iconUrl: targetIconUrl, style: "target" },
   ];
   return <div className="interval-plot" aria-hidden="true">
     <div className="plot-labels">
-      {rows.map(row => <span key={row.style} className={`plot-label plot-${row.style}`}>{row.label}</span>)}
+      {rows.map(row => <span key={row.style} className={`plot-label plot-${row.style}`}>
+        {row.label}
+        <span className="plot-badge" title={row.band.name}>
+          <RankBadge rank={row.band.name} iconUrl={row.iconUrl}/>
+        </span>
+      </span>)}
     </div>
     <div className="plot-tracks">
       <i className="plot-intersection" style={intervalStyle(overlap)} />
@@ -210,7 +216,8 @@ export default function RankComparison({ content, previewRank, methodology }: {
           <p className="overlap-summary" aria-live="polite" aria-atomic="true">
             {match.source.name} and {match.target.name} overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
           </p>
-          <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}/>
+          <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}
+            sourceIconUrl={sourceRank?.iconUrl} targetIconUrl={targetRank?.iconUrl}/>
         </section>}
         <div className="edition-bar" role="group" aria-label="Dataset filters">
           <label className="edition-choice">Region

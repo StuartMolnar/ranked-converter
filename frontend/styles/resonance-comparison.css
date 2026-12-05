@@ -78,7 +78,7 @@
 .rank-input .source-badge + select { padding-left: 3.05rem; }
 .source-badge, .rank-chevron { position: absolute; top: 50%; display: grid; place-items: center; pointer-events: none; transform: translateY(-50%); }
 .source-badge { left: .7rem; width: 1.8rem; height: 1.8rem; }
-.source-badge > *, .crest-frame > * { width: 100%; height: 100%; object-fit: contain; }
+.source-badge > *, .crest-frame > *, .plot-badge > * { width: 100%; height: 100%; object-fit: contain; }
 .rank-chevron { right: .85rem; color: #cbbdd6; }
 .source-range, .target-range, .empty-result {
   margin: 0; color: var(--panel-muted); font: 400 .875rem/1.55 "DM Sans Variable", sans-serif;
@@ -124,9 +124,9 @@
 .plot-legend i { width: .9rem; height: .65rem; border-inline: 1px solid #e8d6f78a; background: #ded1ee1c; }
 .overlap-summary strong { color: #f2e2ff; font-weight: 700; }
 .interval-plot { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .2rem .7rem; align-items: start; }
-.plot-labels, .plot-tracks { display: grid; grid-template-rows: 1.15rem 1.15rem; gap: .1rem; }
-.plot-labels { text-align: right; }
-.plot-label { font-size: .71rem; line-height: 1.15rem; }
+.plot-labels, .plot-tracks { display: grid; grid-template-rows: repeat(2, 1.25rem); gap: .1rem; }
+.plot-label { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; font-size: .71rem; }
+.plot-badge { display: block; flex: none; width: 1.125rem; height: 1.125rem; }
 .plot-label.plot-source { color: var(--source-light); }
 .plot-label.plot-target { color: var(--target-light); }
 .plot-tracks {
@@ -191,4 +191,8 @@
   .edition-choice select, .edition-date time { font-size: .76rem; }
   .edition-choice select { max-width: 9rem; }
   .game-button { gap: .3rem; padding-inline: .48rem; font-size: .77rem; min-height: 2.5rem; }
+}
+@media (max-width: 24rem) {
+  .overlap-row { padding-inline: 1rem; }
+  .interval-plot { column-gap: .45rem; }
 }
