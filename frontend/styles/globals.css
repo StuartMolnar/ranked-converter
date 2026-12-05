@@ -42,7 +42,7 @@ a:hover { text-decoration: underline; text-underline-offset: .25em; }
 @media screen and (prefers-reduced-motion: no-preference) {
   html[data-atlas-intro] .atlas-intro {
     position: fixed; inset: 0; z-index: 10; display: block; overflow: hidden;
-    animation: atlas-intro-lifetime 2100ms step-end forwards;
+    animation: atlas-intro-lifetime 2240ms step-end forwards;
   }
   .atlas-intro::before {
     content: ""; position: absolute; inset: 0; background: var(--canvas);
@@ -81,12 +81,16 @@ a:hover { text-decoration: underline; text-underline-offset: .25em; }
     animation: atlas-intro-veil 190ms 1660ms ease-in reverse both;
   }
   html[data-atlas-intro] .hero-inner > * {
-    animation: atlas-intro-type 450ms 1290ms cubic-bezier(.2,.7,.2,1) both;
+    animation: atlas-intro-type 400ms 1610ms cubic-bezier(.2,.7,.2,1) both;
   }
-  html[data-atlas-intro] .hero h1 { animation-delay: 1380ms; }
-  html[data-atlas-intro] .hero-intro { animation-delay: 1470ms; }
+  html[data-atlas-intro] .hero h1 { animation-delay: 1710ms; }
+  html[data-atlas-intro] .hero-intro { animation-delay: 1810ms; }
 }
-@keyframes atlas-intro-lifetime { to { visibility: hidden; } }
+@keyframes atlas-intro-lifetime {
+  0% { pointer-events: auto; }
+  77% { pointer-events: none; }
+  100% { pointer-events: none; visibility: hidden; }
+}
 @keyframes atlas-intro-veil { from { opacity: 1; } to { opacity: 0; } }
 @keyframes atlas-intro-frame {
   from { clip-path: inset(0); }
