@@ -35,7 +35,17 @@ test("compares the midpoint and assigns an exact shared cutoff to the stronger r
   assert.ok(first);
   assert.equal(first.topPercent, 5);
   assert.equal(first.target.name, "X");
+  assert.deepEqual(first.overlap, { topStart: 0, topEnd: 5 });
   assert.equal(compareRank(source, target, "B")?.target.name, "Z");
+});
+
+test("a very narrow division shares a range with the matching rank, beyond the previous cutoff", () => {
+  const source = buildRankBands([["Above", 50], ["Narrow", 4e-14], ["Below", 50]]);
+  const target = buildRankBands([["High", source[1].topStart], ["Low", 100 - source[1].topStart]]);
+  const match = compareRank(source, target, "Narrow");
+  assert.ok(match);
+  assert.equal(match.target.name, "Low");
+  assert.deepEqual(match.overlap, { topStart: match.source.topStart, topEnd: match.source.topEnd });
 });
 
 test("rounding a displayed number does not move a player across the actual boundary", () => {
@@ -69,6 +79,9 @@ test("both June 2026 ladders cover the full population and map monotonically in 
       assert.ok(match);
       assert.ok(match.topPercent >= match.target.topStart);
       assert.ok(match.topPercent <= match.target.topEnd);
+      assert.ok(match.overlap.topEnd > match.overlap.topStart);
+      assert.equal(match.overlap.topStart, Math.max(band.topStart, match.target.topStart));
+      assert.equal(match.overlap.topEnd, Math.min(band.topEnd, match.target.topEnd));
       const targetIndex = to.ranks.indexOf(match.target);
       assert.ok(targetIndex >= previousTarget);
       previousTarget = targetIndex;
@@ -84,6 +97,10 @@ test("snapshot examples cover both ends of both ladders and a middle division", 
   assert.ok(gold);
   assert.equal(gold.topPercent.toFixed(1), "42.2");
   assert.equal(gold.target.name, "Gold 3");
+  assert.equal(gold.source.topStart.toFixed(2), "39.45");
+  assert.equal(gold.source.topEnd.toFixed(2), "44.95");
+  assert.equal(gold.overlap.topStart.toFixed(2), "41.28");
+  assert.equal(gold.overlap.topEnd.toFixed(2), "44.95");
   assert.equal(compareRank(league.ranks, valorant.ranks, "Challenger")?.target.name, "Radiant");
   assert.equal(compareRank(league.ranks, valorant.ranks, "Iron IV")?.target.name, "Iron 1");
   assert.equal(compareRank(valorant.ranks, league.ranks, "Radiant")?.target.name, "Challenger");

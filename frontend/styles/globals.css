@@ -120,6 +120,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .rank-input { position: relative; }
 .rank-input select { appearance: none; width: 100%; min-height: 3.2rem; padding: .45rem 2.65rem .45rem .85rem; border: 1px solid #a39981; border-radius: .25rem; background: #fffdf6; color: var(--ink); font-size: 1.16rem; font-weight: 650; }
 .rank-input select:hover { border-color: var(--ink); }
+.source-range { margin-top: .65rem; color: var(--muted); font-size: .88rem; }
+.source-range strong { color: var(--ink); }
 .rank-chevron, .source-badge { display: grid; place-items: center; position: absolute; inset-block: 0; pointer-events: none; }
 .rank-chevron { right: .95rem; }
 .source-badge { left: .65rem; width: 1.78rem; }

@@ -7,16 +7,23 @@ import { Icon, RankBadge } from "./Marks";
 
 export const gameIds: readonly GameId[] = ["league", "valorant"];
 
-function percent(value: number) {
-  return value.toLocaleString("en-US", { maximumFractionDigits: value > 0 && value < 0.1 ? 4 : 2 }) + "%";
+function percent(value: number, precision = 0) {
+  const digits = Math.max(precision, value > 0 && value < 0.1 ? 4 : 2);
+  return value.toLocaleString("en-US", { maximumFractionDigits: digits }) + "%";
 }
 
 function dateLabel(date: string) {
   return new Date(date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-function range(band: RankBand) {
-  return `${percent(band.topStart)}–${percent(band.topEnd)}`;
+type PercentileRange = Pick<RankBand, "topStart" | "topEnd">;
+
+function range({ topStart, topEnd }: PercentileRange, fromTop = false) {
+  // Keep narrow ranges distinguishable even when their endpoints round to the same hundredth.
+  const digits = Math.min(20, Math.max(0, Math.ceil(-Math.log10(topEnd - topStart))));
+  const end = percent(topEnd, digits);
+  if (fromTop && topStart === 0) return `top ${end}`;
+  return `${fromTop ? "top " : ""}${percent(topStart, digits)}–${end}`;
 }
 
 function startingRank(game: GameId, ranks: readonly RankBand[]) {
@@ -150,12 +157,15 @@ export default function RankComparison({ content, previewRank, methodology }: {
             <label className="field-label" htmlFor="rank">Rank division</label>
             <div className="rank-input">
               {sourceRank?.iconUrl && <span className="source-badge" aria-hidden="true"><RankBadge rank={rank} iconUrl={sourceRank.iconUrl}/></span>}
-              <select id="rank" value={rank} onChange={event => setRank(event.target.value)} disabled={missingData}>
+              <select id="rank" aria-describedby={match ? "source-range" : undefined} value={rank} onChange={event => setRank(event.target.value)} disabled={missingData}>
                 <option value="">Choose a rank</option>
                 {sourceGame.ranks.map(division => <option key={division.name} value={division.name}>{division.name}</option>)}
               </select>
               <span className="rank-chevron" aria-hidden="true"><Icon name="chevron" size={16}/></span>
             </div>
+            {match && <p id="source-range" className="source-range">
+              {match.source.name} covers the <strong>{range(match.source, true)}</strong> of ranked {sourceGame.name} players.
+            </p>}
             <noscript><p>Enable JavaScript to compare another rank.</p></noscript>
           </div>
           <div className="result-panel">
@@ -177,7 +187,10 @@ export default function RankComparison({ content, previewRank, methodology }: {
                   <div className="crest-frame"><RankBadge rank={match.target.name} iconUrl={targetRank?.iconUrl}/></div>
                   <p className="result-name">{match.target.name}</p>
                 </div>
-                <p className="result-foot">Matched at the <strong>top {percent(match.topPercent)}</strong> of each ladder.</p>
+                <p className="result-foot">
+                  {match.target.name} in {targetGame.name} is equivalent to {match.source.name} in {sourceGame.name} by percentile.
+                  {" "}They overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
+                </p>
               </> : <p className="empty-result">{missingData ? "Rank data unavailable for this comparison." : rank ? "No matching division. Try another rank." : "Choose a rank to see its equivalent."}</p>}
             </div>
           </div>

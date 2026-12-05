@@ -47,6 +47,13 @@ export function compareRank(
   const topPercent = (source.topStart + source.topEnd) / 2;
   // Shared cutoffs belong to the stronger rank. Allow only floating-point arithmetic noise.
   const tolerance = 8 * Number.EPSILON * Math.max(1, topPercent);
-  const target = targetRanks.find((band) => topPercent <= band.topEnd + tolerance);
-  return target ? { source, target, topPercent } : null;
+  const target = targetRanks.find((band) =>
+    topPercent <= band.topEnd + tolerance && band.topEnd > source.topStart && band.topStart < source.topEnd
+  );
+  if (!target) return null;
+  const overlap = {
+    topStart: Math.max(source.topStart, target.topStart),
+    topEnd: Math.min(source.topEnd, target.topEnd),
+  };
+  return { source, target, topPercent, overlap };
 }
