@@ -1,104 +1,31 @@
-/* The case has a visible barrel at right, a pale enamel face and a recessed copper throat. */
-.lunar-instrument {
-  position: relative; width: 100%; height: 100%; isolation: isolate;
-  filter: drop-shadow(.7rem 1.2rem 1rem #110d0c54);
+.promotion-crest {
+  display: block; width: 100%; height: 100%; overflow: visible;
+  filter: drop-shadow(0 2px 1px #150d09bb) drop-shadow(4px 13px 9px #0c08065c);
 }
-.lunar-case {
-  position: absolute; inset: 3%; border-radius: 50%; transform: rotate(18deg) scaleX(.86);
-}
-.lunar-case::before {
-  content: ""; position: absolute; inset: 1.1% -4.1% -1.1% 2.2%; border-radius: 50%;
-  background:
-    repeating-radial-gradient(ellipse 98% 99% at 46% 48%, transparent 0 .75px, #0e0e0b70 .95px 1.5px, #ffebd671 1.7px 2.1px, transparent 2.3px 3.1px),
-    conic-gradient(from -38deg, #5c5248, #e9e4d7 15%, #9c9a90 27%, #302f2d 40%, #65554a 60%, #a09b8c 78%, #423b32 93%, #5c5248);
-  box-shadow: inset 0 0 0 1px #3d3931;
-}
-.lunar-pivot {
-  position: absolute; right: -5%; top: 45%; width: 6.4%; height: 12%; border-radius: 48%;
-  transform: rotate(-7deg);
-  background: radial-gradient(ellipse 48% 44% at 68% 49%, #242527 47%, #575854 63%, #202220 74%, transparent 79%),
-              linear-gradient(110deg, #393c3b 8%, #a49f8f 30%, #eae8d7 48%, #8b8a80 58%, #393c3a 78%);
-  box-shadow: 1px 1px 2px #18171299;
-}
-.lunar-bezel, .lunar-dial, .lunar-throat, .lunar-aperture {
-  position: absolute; border-radius: 50%;
-}
-.lunar-bezel {
-  inset: 0;
-  background: conic-gradient(from -68deg, #6b5342, #f7eee0 10%, #ccab8c 20%, #443c34 34%, #e4dfd1 46%, #73685a 60%, #2e2b28 72%, #fff1d0 86%, #6b5342);
-  box-shadow: inset 0 0 0 1px #eee4cb91, 0 0 0 1px #2d292580;
-}
-.lunar-dial {
-  inset: 1.4%; overflow: hidden;
-  background: linear-gradient(126deg, #fff5df 0%, #e7dfc9 27%, #f4eddd 47%, #dbcdb2 73%, #ac9476 97%);
-  box-shadow: inset 2px 2px 2px #fffdf4b5, inset -2px -2px 4px #5f463277;
-}
-.lunar-dial::before {
-  content: ""; position: absolute; inset: 3.2%; border-radius: 50%;
-  background: repeating-conic-gradient(from -17deg, #67513a7d 0 .38deg, transparent .38deg 6deg);
-  mask-image: radial-gradient(closest-side, transparent 96%, #000 96.4%);
-}
-.lunar-throat {
-  inset: 11.6% 10.7% 10% 10.3%;
-  background: conic-gradient(from -50deg, #4e3327, #bf794e 13%, #e0ab7e 25%, #805037 39%, #3f2e24 55%, #5c3d2d 71%, #d49164 89%, #4e3327);
-  box-shadow: 0 0 0 1px #fdf6e1, inset 1px 2px 4px #271911ab;
-}
-.lunar-aperture {
-  inset: 4.1% 2.1% 2% 5%; overflow: hidden;
-  background: radial-gradient(ellipse at 35% 33%, #282622, #161715 72%);
-  box-shadow: inset 0 2px 6px #120e0ccc, 0 0 0 1px #46372a;
-}
-.compass-face {
-  position: absolute; inset: 2.5%; border-radius: 50%; container-type: size;
-  background: radial-gradient(ellipse at 33% 25%, #383631, #262622 51%, #161714 94%);
-  box-shadow: inset 0 0 0 1px #89745b63, inset 2px 3px 7px #0a0c098c;
-}
-.compass-face::before, .compass-face::after {
-  content: ""; position: absolute; border-radius: 50%;
-}
-.compass-face::before {
-  inset: 5%;
-  background: repeating-conic-gradient(from -.6deg, #c5ab83 0 1.2deg, transparent 1.2deg 30deg);
-  mask-image: radial-gradient(closest-side, transparent 89%, black 90%);
-}
-.compass-face::after {
-  inset: 19%; border: 1px solid #ae98754d;
-  background:
-    linear-gradient(90deg, transparent calc(50% - .5px), #ab96713d 50%, transparent calc(50% + .5px)),
-    linear-gradient(transparent calc(50% - .5px), #ab96713d 50%, transparent calc(50% + .5px));
-}
-.compass-north {
-  position: absolute; left: 50%; top: 10%; transform: translateX(-50%);
-  font: 600 8cqw/1 var(--mono); color: #e2cfac;
-}
-.compass-needle {
-  position: absolute; z-index: 1; inset: 20% 45%;
-  filter: drop-shadow(1px 3px 2px #070806a3);
-}
-.compass-needle::before, .compass-needle::after {
-  content: ""; position: absolute; left: 0; width: 100%; height: 53%;
-}
-.compass-needle::before {
-  top: 0; clip-path: polygon(50% 0, 100% 93%, 50% 100%, 0 93%);
-  background: linear-gradient(90deg, #cf8f64, #e4b18a 49%, #9a5f43 50%, #744631);
-}
-.compass-needle::after {
-  bottom: 0; clip-path: polygon(50% 0, 100% 7%, 50% 100%, 0 7%);
-  background: linear-gradient(90deg, #787e77, #acb0a4 49%, #e6ddc7 50%, #cfbf9e);
-}
-.compass-pin {
-  position: absolute; z-index: 2; inset: 46%; border-radius: 50%;
-  background: radial-gradient(circle at 35% 27%, #fff3d2, #dab58a 35%, #796046 65%, #342d24);
-  box-shadow: 0 0 0 1px #211d16, 1px 2px 3px #10110caa;
-}
+.promotion-crest__glint { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-atlas-intro] .compass-needle {
-    animation: compass-settle 1.7s .6s ease-in-out both;
+  html[data-atlas-intro] .promotion-crest__left {
+    transform-origin: 143px 127px;
+    animation: crest-wing-left 1050ms 140ms cubic-bezier(.16,.76,.22,1) both;
+  }
+  html[data-atlas-intro] .promotion-crest__right {
+    transform-origin: 177px 127px;
+    animation: crest-wing-right 1050ms 140ms cubic-bezier(.16,.76,.22,1) both;
+  }
+  html[data-atlas-intro] .promotion-crest__glint {
+    animation: crest-glint 830ms 850ms ease-in-out both;
   }
 }
-@keyframes compass-settle {
-  0% { transform: rotate(-24deg); }
-  55% { transform: rotate(7deg); }
-  79% { transform: rotate(-2deg); }
-  100% { transform: rotate(0deg); }
+@keyframes crest-wing-left {
+  from { transform: translate(12px, 5px) rotate(-21deg) scale(.88); }
+  to { transform: none; }
+}
+@keyframes crest-wing-right {
+  from { transform: translate(-12px, 5px) rotate(21deg) scale(.88); }
+  to { transform: none; }
+}
+@keyframes crest-glint {
+  0% { transform: translateX(-22px); opacity: 0; }
+  45% { opacity: .56; }
+  100% { transform: translateX(50px); opacity: 0; }
 }
