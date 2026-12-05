@@ -1,104 +1,73 @@
-/* The case has a visible barrel at right, a pale enamel face and a recessed copper throat. */
-.lunar-instrument {
-  position: relative; width: 100%; height: 100%; isolation: isolate;
-  filter: drop-shadow(.7rem 1.2rem 1rem #110d0c54);
+.arcane-anomaly {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
 }
-.lunar-case {
-  position: absolute; inset: 3%; border-radius: 50%; transform: rotate(18deg) scaleX(.86);
+.arcane-anomaly > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
-.lunar-case::before {
-  content: ""; position: absolute; inset: 1.1% -4.1% -1.1% 2.2%; border-radius: 50%;
-  background:
-    repeating-radial-gradient(ellipse 98% 99% at 46% 48%, transparent 0 .75px, #0e0e0b70 .95px 1.5px, #ffebd671 1.7px 2.1px, transparent 2.3px 3.1px),
-    conic-gradient(from -38deg, #5c5248, #e9e4d7 15%, #9c9a90 27%, #302f2d 40%, #65554a 60%, #a09b8c 78%, #423b32 93%, #5c5248);
-  box-shadow: inset 0 0 0 1px #3d3931;
-}
-.lunar-pivot {
-  position: absolute; right: -5%; top: 45%; width: 6.4%; height: 12%; border-radius: 48%;
-  transform: rotate(-7deg);
-  background: radial-gradient(ellipse 48% 44% at 68% 49%, #242527 47%, #575854 63%, #202220 74%, transparent 79%),
-              linear-gradient(110deg, #393c3b 8%, #a49f8f 30%, #eae8d7 48%, #8b8a80 58%, #393c3a 78%);
-  box-shadow: 1px 1px 2px #18171299;
-}
-.lunar-bezel, .lunar-dial, .lunar-throat, .lunar-aperture {
-  position: absolute; border-radius: 50%;
-}
-.lunar-bezel {
+
+.anomaly-optics {
+  position: absolute;
   inset: 0;
-  background: conic-gradient(from -68deg, #6b5342, #f7eee0 10%, #ccab8c 20%, #443c34 34%, #e4dfd1 46%, #73685a 60%, #2e2b28 72%, #fff1d0 86%, #6b5342);
-  box-shadow: inset 0 0 0 1px #eee4cb91, 0 0 0 1px #2d292580;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: var(--anomaly-surface);
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-mode: luminance;
 }
-.lunar-dial {
-  inset: 1.4%; overflow: hidden;
-  background: linear-gradient(126deg, #fff5df 0%, #e7dfc9 27%, #f4eddd 47%, #dbcdb2 73%, #ac9476 97%);
-  box-shadow: inset 2px 2px 2px #fffdf4b5, inset -2px -2px 4px #5f463277;
+
+/* The image's bright apertures admit this moving color; the dark shell occludes it. */
+.anomaly-optics::before,
+.anomaly-optics::after {
+  content: "";
+  position: absolute;
+  inset: -8%;
 }
-.lunar-dial::before {
-  content: ""; position: absolute; inset: 3.2%; border-radius: 50%;
-  background: repeating-conic-gradient(from -17deg, #67513a7d 0 .38deg, transparent .38deg 6deg);
-  mask-image: radial-gradient(closest-side, transparent 96%, #000 96.4%);
-}
-.lunar-throat {
-  inset: 11.6% 10.7% 10% 10.3%;
-  background: conic-gradient(from -50deg, #4e3327, #bf794e 13%, #e0ab7e 25%, #805037 39%, #3f2e24 55%, #5c3d2d 71%, #d49164 89%, #4e3327);
-  box-shadow: 0 0 0 1px #fdf6e1, inset 1px 2px 4px #271911ab;
-}
-.lunar-aperture {
-  inset: 4.1% 2.1% 2% 5%; overflow: hidden;
-  background: radial-gradient(ellipse at 35% 33%, #282622, #161715 72%);
-  box-shadow: inset 0 2px 6px #120e0ccc, 0 0 0 1px #46372a;
-}
-.compass-face {
-  position: absolute; inset: 2.5%; border-radius: 50%; container-type: size;
-  background: radial-gradient(ellipse at 33% 25%, #383631, #262622 51%, #161714 94%);
-  box-shadow: inset 0 0 0 1px #89745b63, inset 2px 3px 7px #0a0c098c;
-}
-.compass-face::before, .compass-face::after {
-  content: ""; position: absolute; border-radius: 50%;
-}
-.compass-face::before {
-  inset: 5%;
-  background: repeating-conic-gradient(from -.6deg, #c5ab83 0 1.2deg, transparent 1.2deg 30deg);
-  mask-image: radial-gradient(closest-side, transparent 89%, black 90%);
-}
-.compass-face::after {
-  inset: 19%; border: 1px solid #ae98754d;
+
+.anomaly-optics::before {
   background:
-    linear-gradient(90deg, transparent calc(50% - .5px), #ab96713d 50%, transparent calc(50% + .5px)),
-    linear-gradient(transparent calc(50% - .5px), #ab96713d 50%, transparent calc(50% + .5px));
+    radial-gradient(ellipse 36% 52% at 49% 91%, transparent 52%, #e49bde42 57%, #f8e5ff85 60%, #a1fff04d 65%, transparent 73%),
+    radial-gradient(ellipse 30% 24% at 42% 54%, #a2ffe64d, transparent 78%);
+  opacity: .54;
 }
-.compass-north {
-  position: absolute; left: 50%; top: 10%; transform: translateX(-50%);
-  font: 600 8cqw/1 var(--mono); color: #e2cfac;
+
+.anomaly-optics::after {
+  background: radial-gradient(ellipse 33% 38% at 59% 14%, transparent 55%, #9e8ce42e 63%, #cef5ff70 68%, #f2d7fe47 71%, transparent 82%);
+  opacity: .52;
 }
-.compass-needle {
-  position: absolute; z-index: 1; inset: 20% 45%;
-  filter: drop-shadow(1px 3px 2px #070806a3);
-}
-.compass-needle::before, .compass-needle::after {
-  content: ""; position: absolute; left: 0; width: 100%; height: 53%;
-}
-.compass-needle::before {
-  top: 0; clip-path: polygon(50% 0, 100% 93%, 50% 100%, 0 93%);
-  background: linear-gradient(90deg, #cf8f64, #e4b18a 49%, #9a5f43 50%, #744631);
-}
-.compass-needle::after {
-  bottom: 0; clip-path: polygon(50% 0, 100% 7%, 50% 100%, 0 7%);
-  background: linear-gradient(90deg, #787e77, #acb0a4 49%, #e6ddc7 50%, #cfbf9e);
-}
-.compass-pin {
-  position: absolute; z-index: 2; inset: 46%; border-radius: 50%;
-  background: radial-gradient(circle at 35% 27%, #fff3d2, #dab58a 35%, #796046 65%, #342d24);
-  box-shadow: 0 0 0 1px #211d16, 1px 2px 3px #10110caa;
-}
+
 @media (prefers-reduced-motion: no-preference) {
-  html[data-atlas-intro] .compass-needle {
-    animation: compass-settle 1.7s .6s ease-in-out both;
+  .anomaly-optics::before { animation: anomaly-inner-tide 14s ease-in-out infinite alternate; }
+  .anomaly-optics::after { animation: anomaly-refracted-edge 19s -5s ease-in-out infinite alternate; }
+}
+
+@keyframes anomaly-inner-tide {
+  from { transform: translate(-3%, 2%) rotate(-8deg); opacity: .36; }
+  to { transform: translate(4%, -3%) rotate(6deg); opacity: .75; }
+}
+
+@keyframes anomaly-refracted-edge {
+  from { transform: translate(3%, -2%) rotate(5deg); opacity: .3; }
+  to { transform: translate(-4%, 3%) rotate(-7deg); opacity: .62; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-atlas-intro] .anomaly-optics {
+    animation: anomaly-kindle 1.9s ease-in-out both;
   }
 }
-@keyframes compass-settle {
-  0% { transform: rotate(-24deg); }
-  55% { transform: rotate(7deg); }
-  79% { transform: rotate(-2deg); }
-  100% { transform: rotate(0deg); }
+@keyframes anomaly-kindle {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: rgb(222 250 248 / .32); }
+}
+
+@supports not (mask-mode: luminance) {
+  .anomaly-optics { display: none; }
 }

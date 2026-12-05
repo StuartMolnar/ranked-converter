@@ -1,22 +1,12 @@
-export default function LunarInstrument() {
+import type { CSSProperties } from "react";
+
+const surface = "/art/arcane-anomaly.webp";
+
+export default function ArcaneAnomaly() {
   return (
-    <div className="lunar-instrument" aria-hidden="true">
-      <div className="lunar-case">
-        <div className="lunar-pivot" />
-        <div className="lunar-bezel">
-          <div className="lunar-dial">
-            <div className="lunar-throat">
-              <div className="lunar-aperture">
-                <div className="compass-face">
-                  <span className="compass-north">N</span>
-                  <div className="compass-needle" />
-                  <div className="compass-pin" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="arcane-anomaly" aria-hidden="true" style={{ "--anomaly-surface": `url("${surface}")` } as CSSProperties}>
+      <img src={surface} width={896} height={896} fetchPriority="high" alt="" />
+      <span className="anomaly-optics" />
     </div>
   );
 }
