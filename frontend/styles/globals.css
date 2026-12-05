@@ -48,9 +48,13 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 }
 .atlas-intro { display: none; }
 @media screen and (prefers-reduced-motion: no-preference) {
+  html[data-atlas-intro] {
+    --atlas-content-start: 2480ms;
+    --atlas-content-fade: 360ms;
+  }
   html[data-atlas-intro] .atlas-intro {
     position: fixed; inset: 0; z-index: 10; display: block; overflow: hidden;
-    animation: atlas-intro-lifetime 3360ms step-end forwards;
+    animation: atlas-intro-lifetime calc(var(--atlas-content-start) + var(--atlas-content-fade)) step-end forwards;
   }
   html[data-atlas-intro] .terrain-map {
     animation: atlas-intro-draw 1110ms cubic-bezier(.16,.67,.27,1) both,
@@ -73,14 +77,14 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
     animation: atlas-intro-veil 1035ms 1575ms ease-in-out reverse both;
   }
   html[data-atlas-intro] .site-header, html[data-atlas-intro] .page-main, html[data-atlas-intro] .site-footer {
-    animation: atlas-intro-type 600ms 2480ms cubic-bezier(.2,.7,.2,1) both;
+    animation: atlas-intro-type var(--atlas-content-fade) var(--atlas-content-start) cubic-bezier(.2,.7,.2,1) both;
   }
   html[data-atlas-intro="pending"] :is(.atlas-intro, .atlas-intro__caption, .atlas-intro__skip, .terrain-map, .site-header, .page-main, .site-footer),
   html[data-atlas-intro="pending"] .terrain-scene::before { animation-play-state: paused; }
 }
 @keyframes atlas-intro-lifetime {
   0% { pointer-events: auto; }
-  77% { pointer-events: none; }
+  91% { pointer-events: none; }
   100% { pointer-events: none; visibility: hidden; }
 }
 @keyframes atlas-intro-veil { from { opacity: 1; } to { opacity: 0; } }

@@ -27,7 +27,7 @@ const startIntro = `(() => {
     if (!map.naturalWidth) { finish(); return; }
     clearTimeout(timeout);
     root.setAttribute('data-atlas-intro', '');
-    timeout = setTimeout(finish, 3900);
+    timeout = setTimeout(finish, 3400);
   }
   function start() {
     if (listeners.signal.aborted || root.hasAttribute('data-atlas-intro') || document.hidden) return;
