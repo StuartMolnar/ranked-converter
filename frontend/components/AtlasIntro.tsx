@@ -44,7 +44,7 @@ const startIntro = `(() => {
     root.style.setProperty('--atlas-crop-top', Math.max(0, hero.top) + 'px');
     root.style.setProperty('--atlas-crop-bottom', Math.max(0, height - hero.bottom) + 'px');
     clearTimeout(timeout);
-    timeout = setTimeout(finish, 2600);
+    timeout = setTimeout(finish, 3900);
     root.setAttribute('data-atlas-intro', '');
   }
   stage.addEventListener('click', finish, options);
