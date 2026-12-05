@@ -202,11 +202,16 @@ export default function RankComparison({ content, previewRank, methodology }: {
             </div>
           </div>
         </div>
-        <div aria-live="polite" aria-atomic="true">
-          {match && <p className="overlap-row">
+        {match && <section className="overlap-row" aria-labelledby="overlap-title">
+          <div className="plot-heading">
+            <h3 id="overlap-title" className="scale-title flex items-center gap-2"><Icon name="chart" size={17}/>Percentile overlap</h3>
+            <span className="plot-legend" aria-hidden="true"><i />Shared range</span>
+          </div>
+          <p className="overlap-summary" aria-live="polite" aria-atomic="true">
             {match.source.name} and {match.target.name} overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
-          </p>}
-        </div>
+          </p>
+          <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}/>
+        </section>}
         <div className="edition-bar" role="group" aria-label="Dataset filters">
           <label className="edition-choice">Region
             <select value={edition.region} onChange={event => changeEdition(event.target.value, edition.period)}>
@@ -234,13 +239,6 @@ export default function RankComparison({ content, previewRank, methodology }: {
             {sourceRank?.explanation && <p>{sourceRank.explanation}</p>}
             {match && targetRank?.explanation && <p>{targetRank.explanation}</p>}
           </div>
-          {match && <section className="plot-section" aria-labelledby="overlap-title">
-            <div className="plot-heading">
-              <h3 id="overlap-title" className="scale-title flex items-center gap-2"><Icon name="chart" size={17}/>Percentile overlap</h3>
-              <span className="plot-legend"><i aria-hidden="true" />Shared range</span>
-            </div>
-            <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}/>
-          </section>}
           <AboutData edition={edition} notes={content.notes}/>
           {content.faqs.length > 0 && <section className="faq-section" aria-labelledby="faq-title">
             <h3 id="faq-title" className="scale-title">Frequently asked questions</h3>
