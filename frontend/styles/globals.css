@@ -32,7 +32,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .masthead-games { color: var(--muted); }
 .masthead-games span { padding-inline: .4rem; color: var(--rust); }
 .atlas-page { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100svh; }
-.page-main { flex: 1 0 auto; padding-block: clamp(4rem, 20svh, 12rem) 2rem; }
+.page-main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding-block: 2rem; }
 .page-intro { max-width: 48ch; margin-bottom: 1.25rem; color: #443f34; font-size: 1.05rem; line-height: 1.5; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
 .terrain-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; isolation: isolate; pointer-events: none; background: var(--canvas); }
 .terrain-scene::before {
@@ -208,7 +208,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 @media (max-width: 48rem) {
   .shell { width: min(100% - 2.5rem, 40rem); }
   .site-header { min-height: 4rem; }
-  .page-main { padding-top: clamp(3.5rem, 12svh, 6.5rem); }
+  .page-main { display: block; padding-top: clamp(3.5rem, 12svh, 6.5rem); }
   .page-intro { font-size: .97rem; }
   .terrain-map { width: max(100%, 110svh); }
   .comparison-panels { grid-template-columns: 1fr; }
