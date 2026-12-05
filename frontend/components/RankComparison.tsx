@@ -92,23 +92,7 @@ function AboutData({ edition, notes }: {edition: Edition; notes: RankPageContent
 
 export interface PreviewRank { game: GameId; name: string }
 
-export default function RankComparison({ content, previewRank, methodology }: {
-  content: RankPageContent;
-  previewRank?: PreviewRank;
-  methodology: string;
-}) {
-  const details = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    // Keep saved links to the old sections useful after moving them into the disclosure.
-    function openLinkedDetails() {
-      if (details.current && ["#sources", "#methodology"].includes(window.location.hash)) {
-        details.current.open = true;
-      }
-    }
-    openLinkedDetails();
-    window.addEventListener("hashchange", openLinkedDetails);
-    return () => window.removeEventListener("hashchange", openLinkedDetails);
-  }, []);
+export function useRankSelection(content: RankPageContent, previewRank?: PreviewRank) {
   const [game, setGame] = useState<GameId>(previewRank?.game ?? "league");
   const [choice, setChoice] = useState({region: content.editions[0].region, period: content.editions[0].period});
   const edition = content.editions.find(item => item.region === choice.region && item.period === choice.period) ?? content.editions[0];
@@ -117,7 +101,7 @@ export default function RankComparison({ content, previewRank, methodology }: {
   const { datasets } = edition;
   const [rank, setRank] = useState(() => previewRank && datasets[game].ranks.some(item => item.name === previewRank.name)
     ? previewRank.name : startingRank(game, datasets[game].ranks));
-  const otherGame = game === "league" ? "valorant" : "league";
+  const otherGame: GameId = game === "league" ? "valorant" : "league";
   const sourceGame = datasets[game];
   const targetGame = datasets[otherGame];
   const match = compareRank(sourceGame.ranks, targetGame.ranks, rank);
@@ -139,6 +123,33 @@ export default function RankComparison({ content, previewRank, methodology }: {
     setChoice({region: next.region, period: next.period});
   }
 
+  return {
+    game, otherGame, rank, edition, months, regions, datasets, match, missingData,
+    sourceGame, targetGame, sourceRank, targetRank, setGame, setRank, changeGame, changeEdition,
+  };
+}
+
+export default function RankComparison({ content, selection, methodology }: {
+  content: RankPageContent;
+  selection: ReturnType<typeof useRankSelection>;
+  methodology: string;
+}) {
+  const {
+    game, otherGame, rank, edition, months, regions, datasets, match, missingData,
+    sourceGame, targetGame, sourceRank, targetRank, setGame, setRank, changeGame, changeEdition,
+  } = selection;
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // Keep saved links to the old sections useful after moving them into the disclosure.
+    function openLinkedDetails() {
+      if (details.current && ["#sources", "#methodology"].includes(window.location.hash)) {
+        details.current.open = true;
+      }
+    }
+    openLinkedDetails();
+    window.addEventListener("hashchange", openLinkedDetails);
+    return () => window.removeEventListener("hashchange", openLinkedDetails);
+  }, []);
   return (
     <section id="converter" className="converter-section" aria-label="Rank comparison" tabIndex={-1}>
       <div className="comparison-box">

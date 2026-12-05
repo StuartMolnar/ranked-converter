@@ -2,7 +2,7 @@ import Head from "next/head";
 import type { GetServerSideProps } from "next";
 import { getEditorial, type Editorial } from "../lib/editorial";
 import { getRankPageContent, type RankPageContent } from "../lib/rank-reader";
-import RankComparison, { type PreviewRank } from "../components/RankComparison";
+import RankComparison, { useRankSelection, type PreviewRank } from "../components/RankComparison";
 import { AtlasMark } from "../components/Marks";
 import HorizonField from "../components/HorizonField";
 import LunarInstrument from "../components/LunarInstrument";
@@ -20,6 +20,7 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async ({ res })
 };
 
 export default function Home({ editorial, content, previewRank }: HomeProps) {
+  const selection = useRankSelection(content, previewRank);
   return <>
     <Head>
       <title>Rank Atlas — League of Legends and Valorant rank converter</title>
@@ -30,7 +31,7 @@ export default function Home({ editorial, content, previewRank }: HomeProps) {
     <div id="top" className="atlas-page">
       <div className="terrain-scene" aria-hidden="true">
         <div className="horizon-field-stage"><HorizonField/></div>
-        <div className="lunar-orbit"><LunarInstrument/></div>
+        <div className="lunar-orbit"><LunarInstrument match={selection.match}/></div>
       </div>
       <a className="skip-link" href="#converter">Skip to rank converter</a>
       <header className="site-header shell">
@@ -39,7 +40,7 @@ export default function Home({ editorial, content, previewRank }: HomeProps) {
       </header>
       <main className="page-main shell">
         <p className="page-intro">{editorial.introduction}</p>
-        <RankComparison content={content} previewRank={previewRank} methodology={editorial.methodology}/>
+        <RankComparison content={content} selection={selection} methodology={editorial.methodology}/>
       </main>
       <footer className="site-footer shell">
         <span>Independent project by Stuart Molnar.</span>
