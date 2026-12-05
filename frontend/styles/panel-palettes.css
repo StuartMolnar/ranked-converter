@@ -1,0 +1,159 @@
+/* The cavern stays fixed; each study assigns its colours to the same surfaces. */
+[data-palette="moonstone"] {
+  --source-surface: #eee6ef;
+  --source-ink: #2e2035;
+  --source-detail: #614f67;
+  --source-accent: #753e80;
+  --source-scheme: light;
+  --field: #fcf7fb;
+  --result-surface: #d7c6df;
+  --result-ink: #302039;
+  --result-detail: #58465e;
+  --result-accent: #315957;
+  --chart: #e6dce8;
+  --chart-ink: #302438;
+  --chart-detail: #514258;
+  --chart-source: #673674;
+  --chart-target: #20544e;
+  --chart-scheme: light;
+  --filters: #d4c7d9;
+  --notes: #c6b8cc;
+  --frame: #eee1f0;
+}
+
+[data-palette="verdigris"] {
+  --source-surface: #244e50;
+  --source-ink: #f0faf5;
+  --source-detail: #c3d8d5;
+  --source-accent: #caddff;
+  --source-scheme: dark;
+  --field: #163a3e;
+  --result-surface: #c4decf;
+  --result-ink: #173331;
+  --result-detail: #395953;
+  --result-accent: #285e4b;
+  --chart: #204446;
+  --chart-ink: #edf6ef;
+  --chart-detail: #c1d6cf;
+  --chart-source: #cad7ff;
+  --chart-target: #a1e2be;
+  --chart-scheme: dark;
+  --filters: #1a3a3c;
+  --notes: #1d393c;
+  --frame: #adcebf;
+}
+
+[data-palette="amber"] {
+  --source-surface: #e7be90;
+  --source-ink: #35232a;
+  --source-detail: #5c4140;
+  --source-accent: #74344f;
+  --source-scheme: light;
+  --field: #fff1da;
+  --result-surface: #64394f;
+  --result-ink: #fff1dc;
+  --result-detail: #ecd5d9;
+  --result-accent: #ffda93;
+  --chart: #f1dabe;
+  --chart-ink: #36232d;
+  --chart-detail: #634b50;
+  --chart-source: #843e68;
+  --chart-target: #714307;
+  --chart-scheme: light;
+  --filters: #ddbf9d;
+  --notes: #e2c8a9;
+  --frame: #efc797;
+}
+
+[data-palette] .resonance-comparison {
+  --panel-ink: var(--chart-ink);
+  --panel-muted: var(--chart-detail);
+  --panel-line: color-mix(in srgb, var(--chart-ink) 28%, var(--chart));
+  --source-light: var(--chart-source);
+  --target-light: var(--chart-target);
+  color-scheme: var(--chart-scheme);
+}
+[data-palette] .comparison-instrument {
+  background: var(--chart);
+  border-color: var(--frame);
+  box-shadow: 0 1px 3px #09071080, 0 16px 45px #09071066;
+}
+[data-palette] .comparison-instrument::before { background: none; }
+[data-palette] .source-panel {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--source-surface) 92%, white), var(--source-surface) 72%);
+  color: var(--source-ink);
+  color-scheme: var(--source-scheme);
+}
+[data-palette] .result-panel {
+  color: var(--result-ink);
+  background: radial-gradient(ellipse at 15% 40%, color-mix(in srgb, var(--result-surface) 93%, white), var(--result-surface) 75%);
+}
+[data-palette] .source-panel .panel-label,
+[data-palette] .source-range strong { color: var(--source-accent); }
+[data-palette] .result-panel .panel-label,
+[data-palette] .target-range strong { color: var(--result-accent); }
+[data-palette] .source-range, [data-palette] .division-label { color: var(--source-detail); }
+[data-palette] .target-range, [data-palette] .empty-result { color: var(--result-detail); }
+[data-palette] .result-name { color: var(--result-ink); }
+[data-palette] .result-panel .panel-node { box-shadow: none; }
+[data-palette] .crest-frame { background: radial-gradient(ellipse, #ffffff30, transparent 70%); filter: drop-shadow(0 3px 3px #15111d30); }
+[data-palette] .crest-frame::before { border-color: color-mix(in srgb, var(--result-accent) 43%, transparent); }
+
+[data-palette] .game-button { color: var(--source-detail); }
+[data-palette] .game-choice input:checked + .game-button {
+  color: var(--source-ink);
+  border-color: var(--source-accent);
+  background: color-mix(in srgb, var(--source-accent) 12%, var(--source-surface));
+}
+[data-palette] .game-choice:hover .game-button, [data-palette] .game-choice:focus-within .game-button { color: var(--source-ink); }
+[data-palette] .rank-input select, [data-palette] .rank-input select option {
+  color: var(--source-ink);
+  background: var(--field);
+  border-color: color-mix(in srgb, var(--source-detail) 80%, var(--source-surface));
+}
+[data-palette] .rank-input select:hover { border-color: var(--source-accent); }
+[data-palette] .rank-chevron { color: var(--source-detail); }
+[data-palette] .source-panel :focus-visible, [data-palette] .game-choice input:focus-visible + .game-button { outline-color: var(--source-accent); }
+[data-palette] .join-mark {
+  color: var(--source-ink);
+  background: var(--field);
+  border-color: var(--source-detail);
+  box-shadow: 0 0 0 4px var(--source-surface), 0 2px 8px #0002;
+}
+[data-palette] .join-mark:hover { background: var(--source-surface); }
+[data-palette] .join-mark:focus-visible { outline-color: var(--source-accent); }
+
+[data-palette] .overlap-row { background: var(--chart); }
+[data-palette] .overlap-summary, [data-palette] .plot-axis,
+[data-palette] .plot-legend, [data-palette] .edition-choice, [data-palette] .edition-date { color: var(--chart-detail); }
+[data-palette] .overlap-summary strong, [data-palette] .edition-date time,
+[data-palette] .edition-choice select { color: var(--chart-ink); }
+[data-palette] .edition-bar { background: var(--filters); }
+[data-palette] .edition-choice select { border-color: var(--chart-detail); }
+[data-palette] .edition-choice select option { color: var(--chart-ink); background: var(--chart); }
+[data-palette] .plot-tracks {
+  border-color: color-mix(in srgb, var(--chart-ink) 28%, transparent);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), color-mix(in srgb, var(--chart-ink) 14%, transparent) calc(12.5% - 1px) 12.5%);
+}
+[data-palette] .plot-lane { background: color-mix(in srgb, var(--chart-ink) 10%, transparent); }
+[data-palette] .plot-band.plot-source { background: var(--chart-source); }
+[data-palette] .plot-band.plot-target { background: var(--chart-target); }
+[data-palette] .plot-intersection, [data-palette] .plot-legend i {
+  border-color: color-mix(in srgb, var(--chart-ink) 62%, var(--chart));
+  background: color-mix(in srgb, var(--chart-ink) 14%, transparent);
+}
+[data-palette] .comparison-details {
+  color: var(--chart-ink);
+  background: var(--notes);
+  border-color: var(--frame);
+}
+[data-palette] .comparison-details > summary, [data-palette] .source-item { color: var(--chart-ink); }
+[data-palette] .details-content p, [data-palette] .source-meta { color: var(--chart-detail); }
+[data-palette] .source-site, [data-palette] .source-context a { color: var(--chart-target); }
+[data-palette] .comparison-details > summary:hover, [data-palette] .source-item:hover { color: var(--chart-source); }
+
+.palette-picker { display: inline-flex; align-items: center; gap: .55rem; }
+.palette-picker select {
+  color: #f2eaf7; background: #241e31; border: 1px solid #897792; border-radius: .25rem;
+  padding: .26rem .4rem; font: inherit;
+}
