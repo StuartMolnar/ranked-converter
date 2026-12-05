@@ -1,86 +1,92 @@
-.awakening-replay {
-  display: inline-flex;
-  align-items: center;
-  gap: .53rem;
-  min-height: 2.75rem;
-  width: fit-content;
-  padding: .25rem .1rem;
-  border: 0;
-  background: transparent;
-  color: #d5cddd;
-  font: 500 .8rem/1.25 var(--font-sans, sans-serif);
-  letter-spacing: .015em;
-  cursor: pointer;
-}
-.awakening-replay svg { width: 1.2rem; height: 1.2rem; color: #b8decf; }
-.awakening-replay:hover { color: #fffcff; }
-.awakening-replay:focus-visible { outline: 2px solid #bcdfd6; outline-offset: 4px; }
-.awakening-replay:disabled { visibility: hidden; }
+.anomaly-arrival { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .awakening-replay { display: none; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero-orb .arcane-anomaly {
-    animation: resonance-suspension 15s ease-in-out infinite alternate;
+@media screen and (prefers-reduced-motion: no-preference) {
+  .anomaly-arrival {
+    --arrival-size: clamp(6rem, 14.5vmin, 9rem);
+    --arrival-travel: 1430ms;
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 50%, #221931 0%, #161220 34%, #110f1a 74%);
+    color: #e9e3ef;
   }
-
-  .anomaly-hero[data-awakening] .hero-orb .arcane-anomaly {
-    animation: resonance-suspension 15s ease-in-out infinite alternate,
-               resonance-awaken-core 1850ms cubic-bezier(.24,.6,.21,1) both;
-  }
-
-  .anomaly-hero[data-awakening] .anomaly-optics {
-    animation: resonance-interior-light 1660ms ease-in-out both;
-  }
-
-  /* Two incomplete wavefronts pass behind the shell and lose definition at the edges. */
-  .anomaly-hero[data-awakening] .arcane-anomaly::before,
-  .anomaly-hero[data-awakening] .arcane-anomaly::after {
+  .anomaly-arrival::before {
     content: "";
     position: absolute;
-    z-index: -1;
-    inset: 10% 8%;
-    border: 1px solid;
-    border-radius: 46% 54% 49% 51% / 53% 45% 55% 47%;
+    inset: 0;
     pointer-events: none;
-    mask-image: conic-gradient(from 16deg, #000 4%, #0002 18%, #000 32% 52%, #0002 65%, #000 79% 96%);
+    background: radial-gradient(ellipse calc(var(--arrival-size) * .95) calc(var(--arrival-size) * .8) at center, #b199c718 0%, #8e78ae0a 52%, transparent 100%);
   }
-  .anomaly-hero[data-awakening] .arcane-anomaly::before {
-    border-color: #dfe6fa #cf8ecd #b4eddb #c2b2df;
-    box-shadow: 0 0 3px #bde5ed6e, inset 0 0 2px #dbd4ee60;
-    animation: resonance-wave-outer 1280ms 380ms cubic-bezier(.16,.72,.14,1) both;
+  .arrival-camera {
+    position: relative;
+    width: var(--arrival-size);
+    aspect-ratio: 1;
+    transform-origin: 36% 62%;
   }
-  .anomaly-hero[data-awakening] .arcane-anomaly::after {
-    inset: 14% 10%;
-    border-color: #c9d4fb #c3f3df #c883c6 #9ea4cf;
-    animation: resonance-wave-inner 1160ms 590ms cubic-bezier(.18,.66,.22,1) both;
+  .arrival-orb {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    object-fit: contain;
   }
+  .arrival-camera::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    left: 36%;
+    top: 62%;
+    width: 20%;
+    height: 15%;
+    translate: -50% -50%;
+    rotate: 25deg;
+    border-radius: 50%;
+    opacity: 0;
+    background: radial-gradient(ellipse, #f0ffeb8a, #e3f5dd21 45%, transparent 76%);
+  }
+  .arrival-skip {
+    position: absolute;
+    z-index: 1;
+    right: max(1.1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    min-height: 44px;
+    padding: .55rem .65rem;
+    border: 0;
+    border-radius: .3rem;
+    color: #e9e2ed;
+    background: #181421c4;
+    font: 500 .79rem/1.3 var(--font-sans, sans-serif);
+    cursor: pointer;
+  }
+  .arrival-skip:hover, .arrival-skip:focus-visible { color: white; outline: 1px solid #c5aed8; }
+  .anomaly-arrival[data-ready] {
+    animation: arrival-dissolve 260ms calc(var(--arrival-hold) + var(--arrival-travel)) ease-in-out both;
+  }
+  .anomaly-arrival[data-ready] .arrival-orb { animation: arrival-focus 260ms ease-out both; }
+  .anomaly-arrival[data-ready] .arrival-camera {
+    animation: arrival-pass var(--arrival-travel) var(--arrival-hold) linear both;
+  }
+  .anomaly-arrival[data-ready] .arrival-camera::after {
+    animation: arrival-light var(--arrival-travel) var(--arrival-hold) ease-in-out both;
+  }
+  .anomaly-arrival[data-ready] .arrival-skip { animation: arrival-skip-fade 300ms calc(var(--arrival-hold) + 650ms) both; }
 }
 
-@keyframes resonance-suspension {
-  from { translate: 0 0; }
-  to   { translate: .3% -.8%; }
+/* Pull focus from the whole orb to one opening. Geometric scale steps keep acceleration gradual. */
+@keyframes arrival-pass {
+  0%   { transform: translate(0, 0) scale(1); }
+  17%  { transform: translate(1.2%, -1.1%) scale(1.13); }
+  33%  { transform: translate(3.3%, -2.8%) scale(1.8); }
+  49%  { transform: translate(6.6%, -5.7%) scale(4.3); }
+  64%  { transform: translate(10%, -8.6%) scale(11); }
+  82%  { transform: translate(13%, -11.2%) scale(calc(var(--arrival-zoom) * .57)); }
+  100% { transform: translate(14%, -12%) scale(var(--arrival-zoom)); }
 }
-@keyframes resonance-awaken-core {
-  0%, 100% { transform: none; }
-  26% { transform: scale(.969) rotate(-.65deg); }
-  52% { transform: scale(1.022) rotate(.38deg); }
-}
-@keyframes resonance-interior-light {
-  0%, 100% { background-color: transparent; }
-  34% { background-color: rgb(153 119 211 / .18); }
-  49% { background-color: rgb(225 255 249 / .46); }
-  72% { background-color: rgb(218 161 216 / .18); }
-}
-@keyframes resonance-wave-outer {
-  0% { transform: rotate(-20deg) scale(.77,.72); opacity: 0; }
-  24% { opacity: .68; }
-  100% { transform: rotate(-14deg) scale(1.83,1.54); opacity: 0; }
-}
-@keyframes resonance-wave-inner {
-  0% { transform: rotate(14deg) scale(.81,.76); opacity: 0; }
-  27% { opacity: .55; }
-  100% { transform: rotate(9deg) scale(1.61,1.34); opacity: 0; }
-}
+@keyframes arrival-focus { from { opacity: .38; } to { opacity: 1; } }
+@keyframes arrival-light { 0%, 22% { opacity: 0; } 68% { opacity: .65; } 100% { opacity: .14; } }
+@keyframes arrival-skip-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes arrival-dissolve { from { opacity: 1; } to { opacity: 0; } }

@@ -94,10 +94,9 @@ function AboutData({ edition, notes }: {edition: Edition; notes: RankPageContent
 
 export interface PreviewRank { game: GameId; name: string }
 
-export default function RankComparison({ content, previewRank, introduction, methodology }: {
+export default function RankComparison({ content, previewRank, methodology }: {
   content: RankPageContent;
   previewRank?: PreviewRank;
-  introduction: string;
   methodology: string;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
@@ -151,26 +150,8 @@ export default function RankComparison({ content, previewRank, introduction, met
 
   return (
     <section id="converter" className="resonance-comparison" aria-labelledby="converter-title" tabIndex={-1}>
-      <header className="converter-heading">
-        <h2 id="converter-title">Rank comparison</h2>
-        <div className="edition-bar" role="group" aria-label="Dataset filters">
-          <label className="edition-choice">Region
-            <select value={edition.region} onChange={event => changeEdition(event.target.value, edition.period)}>
-              {Object.entries(regionLabels).map(([id, label]) =>
-                <option key={id} value={id} disabled={!regions.has(id as RegionId)}>
-                  {label}{regions.has(id as RegionId) ? "" : " (awaiting data)"}
-                </option>
-              )}
-            </select>
-          </label>
-          {months.length > 1 ? <label className="edition-choice">Data month
-            <select value={edition.period} onChange={event => changeEdition(edition.region, event.target.value)}>
-              {months.map(item => <option key={item.period} value={item.period}>{item.datasets.league.period}</option>)}
-            </select>
-          </label> : <span className="edition-date">Data month <time dateTime={edition.period}>{sourceGame.period}</time></span>}
-        </div>
-      </header>
-      <div className="comparison-instrument">
+      <h2 id="converter-title" className="sr-only">Rank comparison</h2>
+      <div className="comparison-box comparison-instrument">
         <div className="comparison-panels">
           <div className="source-panel">
             <h3 className="panel-label"><span className="panel-node" aria-hidden="true" />Your rank</h3>
@@ -183,7 +164,7 @@ export default function RankComparison({ content, previewRank, introduction, met
                 </label>)}
               </div>
             </fieldset>
-            <label className="sr-only" htmlFor="rank">Rank division</label>
+            <label className="division-label" htmlFor="rank">Rank division</label>
             <div className="rank-input">
               {rank && <span className="source-badge" aria-hidden="true"><RankBadge rank={rank} iconUrl={sourceRank?.iconUrl}/></span>}
               <select id="rank" aria-describedby={match ? "source-range" : undefined} value={rank} onChange={event => setRank(event.target.value)} disabled={missingData}>
@@ -221,27 +202,45 @@ export default function RankComparison({ content, previewRank, introduction, met
             </div>
           </div>
         </div>
-        {match && <section className="overlap-panel" aria-labelledby="overlap-title">
-          <div>
-            <h3 id="overlap-title" className="overlap-label"><Icon name="chart" size={15}/>Percentile overlap</h3>
-            <p className="overlap-row">
-              {match.source.name} and {match.target.name} overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
-            </p>
-          </div>
-          <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}/>
-        </section>}
+        <div aria-live="polite" aria-atomic="true">
+          {match && <p className="overlap-row">
+            {match.source.name} and {match.target.name} overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
+          </p>}
+        </div>
+        <div className="edition-bar" role="group" aria-label="Dataset filters">
+          <label className="edition-choice">Region
+            <select value={edition.region} onChange={event => changeEdition(event.target.value, edition.period)}>
+              {Object.entries(regionLabels).map(([id, label]) =>
+                <option key={id} value={id} disabled={!regions.has(id as RegionId)}>
+                  {label}{regions.has(id as RegionId) ? "" : " (awaiting data)"}
+                </option>
+              )}
+            </select>
+          </label>
+          {months.length > 1 ? <label className="edition-choice">Data month
+            <select value={edition.period} onChange={event => changeEdition(edition.region, event.target.value)}>
+              {months.map(item => <option key={item.period} value={item.period}>{item.datasets.league.period}</option>)}
+            </select>
+          </label> : <span className="edition-date">Data month <time dateTime={edition.period}>{sourceGame.period}</time></span>}
+        </div>
       </div>
       <details id="methodology" className="comparison-details" ref={details}>
-        <summary>Method &amp; sources<span className="details-toggle" aria-hidden="true">+</span></summary>
+        <summary>How this comparison works<span className="details-toggle" aria-hidden="true">+</span></summary>
         <div className="details-content">
           <div className="method-copy">
-            {introduction && <p className="method-introduction">{introduction}</p>}
             <p>We take the midpoint of your division’s percentile range and find the division at that same point on the other ladder.</p>
             {methodology && <p>{methodology}</p>}
             {match && <p>{match.source.name} or higher accounts for the top {percent(match.source.topEnd)} of {sourceGame.name} players.</p>}
             {sourceRank?.explanation && <p>{sourceRank.explanation}</p>}
             {match && targetRank?.explanation && <p>{targetRank.explanation}</p>}
           </div>
+          {match && <section className="plot-section" aria-labelledby="overlap-title">
+            <div className="plot-heading">
+              <h3 id="overlap-title" className="scale-title flex items-center gap-2"><Icon name="chart" size={17}/>Percentile overlap</h3>
+              <span className="plot-legend"><i aria-hidden="true" />Shared range</span>
+            </div>
+            <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}/>
+          </section>}
           <AboutData edition={edition} notes={content.notes}/>
           {content.faqs.length > 0 && <section className="faq-section" aria-labelledby="faq-title">
             <h3 id="faq-title" className="scale-title">Frequently asked questions</h3>

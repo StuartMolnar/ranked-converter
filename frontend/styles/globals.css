@@ -6,108 +6,57 @@
 }
 :root {
   color-scheme: dark;
-  --bg: #101018;
-  --ink: #f0edf2;
-  --muted: #c0bac8;
-  --rule: #ffffff24;
+  --bg: #100e18;
+  --ink: #f4eff6;
+  --muted: #cec6d6;
+  --rule: #cdbed545;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.55 var(--font-sans); }
 a { color: inherit; }
-button,select,summary { cursor: pointer; }
-:focus-visible { outline: 2px solid #ceb9f6; outline-offset: 4px; }
-::selection { color: #17121e; background: #d6bff2; }
-.shell { width: min(calc(100% - clamp(3rem, 10vw, 11rem)), 72rem); margin-inline: auto; }
-.atlas-page { min-height: 100svh; background: radial-gradient(ellipse 75% 34rem at 35% 51%, #211d2c70, transparent), var(--bg); }
-.skip-link { position: fixed; z-index: 10; inset: .5rem auto auto .5rem; transform: translateY(-160%); padding: .6rem 1rem; color: #191321; background: #e0cdee; }
+button, select, summary { cursor: pointer; }
+:focus-visible { outline: 2px solid #d3c0f4; outline-offset: 4px; }
+::selection { color: #191320; background: #dec9ed; }
+
+.shell { width: min(calc(100% - 4rem), 65rem); margin-inline: auto; }
+.atlas-page {
+  position: relative; isolation: isolate;
+  display: flex; flex-direction: column; min-height: 100svh;
+}
+.atlas-page::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, #130f1b54, transparent 23%, transparent 72%, #110e1a87),
+    linear-gradient(90deg, #15112140, transparent 72%),
+    var(--bg) url('/art/resonance-cavern.webp') 62% center / cover no-repeat;
+}
+.skip-link { position: fixed; z-index: 4; top: .5rem; left: .5rem; transform: translateY(-170%); padding: .6rem 1rem; color: #191321; background: #e4d1f3; }
 .skip-link:focus { transform: none; }
-.site-header { border-bottom: 1px solid #b6a2c625; background: #101016; }
-.masthead { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.brand { display: inline-flex; align-items: center; gap: .64rem; text-decoration: none; font-size: 1.18rem; font-weight: 670; letter-spacing: -.055em; }
-.brand img { display: block; }
-.site-nav { display: flex; align-items: center; gap: clamp(.9rem, 2.3vw, 2rem); }
-.site-nav a, .site-footer a { font-size: .82rem; text-decoration: none; color: #d8d2de; }
-.site-nav a:hover, .site-footer a:hover { color: #f0daff; text-decoration: underline; text-underline-offset: .3em; }
-.anomaly-hero { position: relative; isolation: isolate; overflow: hidden; background: #181425; }
-.hero-cavern { position: absolute; z-index: -2; inset: 0; background: #191522 url('/art/resonance-cavern.webp') 56% 55% / cover no-repeat; }
-.anomaly-hero::before {
-  content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, #100e1ac7 0%, #17122158 33%, transparent 60%), linear-gradient(0deg, #15121fa6, transparent 18%);
+.site-header {
+  min-height: 4.65rem; display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; border-bottom: 1px solid var(--rule);
 }
-.anomaly-hero::after { content: ""; position: absolute; bottom: 0; inset-inline: 0; height: 1px; background: linear-gradient(90deg, #69556f46, #c6abc77a, #7b8b9152); }
-.hero-layout { min-height: clamp(27rem, 34vw, 33rem); display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: .65rem; }
-.hero-words { position: relative; z-index: 2; padding-block: clamp(2.1rem, 3.1vw, 3.3rem); }
-.game-pair { display: flex; align-items: center; gap: .65rem; font: 600 .64rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .145em; color: #ded3e6; }
-.pair-line { position: relative; display: inline-block; width: 1.8rem; height: 1px; background: #bbaec7a6; }
-.pair-line::after { content: ""; position: absolute; width: .25rem; height: .25rem; top: 50%; left: 50%; transform: translate(-50%,-50%) rotate(45deg); background: #cfbbde; }
-.hero-words h1 {
-  margin-block: 1.35rem 1.08rem; color: #f6f2f1; font: 400 clamp(4.8rem, 7.6vw, 7.2rem)/.80 var(--font-display); letter-spacing: -.045em;
+.brand {
+  display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.47rem; line-height: 1.1;
+  font-weight: 710; letter-spacing: -.055em; text-decoration: none; text-shadow: 0 1px 6px #11101a;
 }
-.hero-words h1 em { display: block; width: fit-content; padding-right: .07em; padding-bottom: .08em; font-weight: 400; color: #dcbfea; }
-@supports (background-clip: text) {
-  .hero-words h1 em { background: linear-gradient(100deg, #d1e0e2 2%,#ddc8ec 48%,#d7b5e6 93%); background-clip: text; -webkit-text-fill-color: transparent; }
-}
-.hero-lede { max-width: 34ch; color: #e1dce6; font: 400 clamp(.97rem, 1.12vw, 1.1rem)/1.5 var(--font-sans); text-wrap: pretty; }
-.hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1.35rem; margin-top: 1.4rem; }
-.enter-converter {
-  display: inline-flex; align-items: center; justify-content: space-between; gap: 1.15rem; min-height: 2.75rem;
-  padding: .54rem 1.15rem; color: #241e30; border: 1px solid #e6d9ec; border-radius: 2px;
-  background: #e4d9f0; font-size: .83rem; font-weight: 660; text-decoration: none;
-}
-.enter-converter:hover { background: #f4eaf8; }
-.enter-converter span { font-size: 1.07rem; }
-.hero-figure { width: 100%; height: 100%; min-width: 0; position: relative; display: grid; place-items: center; margin: 0; }
-.hero-orb { grid-area: 1/1; width: clamp(15.75rem, 26.7vw, 25.6rem); aspect-ratio: 1; z-index: 1; filter: drop-shadow(0 1rem 1.3rem #0a081a80); }
-.hero-orbits { position: absolute; width: min(95%, 30rem); aspect-ratio: 1; left: 50%; top: 50%; transform: translate(-50%,-50%); opacity: .8; pointer-events: none; }
-.hero-orbits i { position: absolute; inset: 12% 0; border: 1px solid #eadffd39; transform: rotate(-28deg); border-radius: 50%; }
-.hero-orbits i::before { content: ""; position: absolute; width: .22rem; height: .22rem; border-radius: 50%; background: #dfd7ec; left: 14.7%; top: 14.4%; box-shadow: 0 0 5px #d3c9f7ac; }
-.hero-orbits i+i { inset: 8% 7%; border-style: dashed; border-color: #ddcff634; transform: rotate(46deg); }
-.specimen-label {
-  position: absolute; display: flex; align-items: center; gap: .5rem; top: 80%; right: 0;
-  font: 400 italic 1rem/1 var(--font-display); color: #eee0f4; text-shadow: 0 2px 5px #15111b;
-}
-.specimen-label::before { content: ""; width: 2rem; height: 1px; background: #cbbad3ac; }
-.comparison-stage { padding-top: clamp(1.75rem, 3.5vw, 3.5rem); }
-.site-footer { margin-top: 2.1rem; border-top: 1px solid var(--rule); padding-block: 1.45rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem 1.25rem; color: #b7b0c1; }
-.site-footer div { display: flex; flex-wrap: wrap; column-gap: 1.2rem; row-gap: .12rem; font-size: .75rem; }
-.site-footer a { flex: none; font-size: .75rem; }
-.site-footer a span { margin-left: .25rem; }
+.masthead-games { color: #e4dae9; font: 500 .72rem/1.5 var(--mono); text-align: right; text-shadow: 0 1px 4px #171220; }
+.masthead-games span { padding-inline: .42rem; color: #d5b7ec; }
+.page-main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding-block: clamp(1.9rem, 4vh, 3.6rem); }
+.page-intro { max-width: 49ch; margin: 0 0 1.05rem; font-size: 1.05rem; line-height: 1.5; color: #f1eaf4; text-shadow: 0 1px 6px #171022; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
+.site-footer { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; flex-wrap: wrap; padding-block: 1.2rem 1.8rem; color: var(--muted); font-size: .75rem; text-shadow: 0 1px 5px #0e0c14; }
+
 @media (max-width: 48rem) {
-  .shell { width: calc(100% - clamp(2.5rem, 7vw, 4rem)); }
-  .masthead { min-height: 3.65rem; }
-  .hero-layout { min-height: 24.8rem; }
-  .hero-orb { width: min(100%, 17.5rem); }
-  .hero-orbits { width: 108%; }
-  .specimen-label { top: 78%; }
+  .shell { width: min(calc(100% - 2.5rem), 40rem); }
+  .site-header { min-height: 3.8rem; }
+  .page-main { padding-block: 1.5rem; }
+  .atlas-page::before { background-position: center, center, 72% center; }
 }
-@media (max-width: 37rem) {
-  .shell { width: calc(100% - 2.5rem); }
-  .brand { font-size: 1.05rem; gap: .45rem; }
-  .brand img { width: 1.8rem; height: 1.8rem; }
-  .site-nav { gap: .88rem; }
-  .site-nav a { font-size: .73rem; }
-  .hero-layout { display: block; position: relative; min-height: 0; }
-  .hero-cavern { background-position: 67% 48%; }
-  .anomaly-hero::before { background: linear-gradient(90deg,#13101dcc 2%,#1a142a7a 65%,#15102230),linear-gradient(0deg,#19142289,transparent 50%); }
-  .hero-words { padding: 2.45rem 0 2.05rem; }
-  .game-pair { font-size: .565rem; gap: .45rem; letter-spacing: .09em; }
-  .pair-line { width: .95rem; }
-  .hero-words h1 { position: relative; margin: 1.4rem 0 1rem; font-size: clamp(4.55rem, 15.4vw, 5.8rem); }
-  .hero-lede { max-width: 28ch; font-size: .93rem; }
-  .hero-actions { gap: .2rem 1.05rem; margin-top: 1.15rem; }
-  .hero-figure { position: absolute; top: 1.1rem; right: -.65rem; width: clamp(7.4rem, 35vw, 11.2rem); height: auto; aspect-ratio: 1; }
-  .hero-orb { width: 98%; }
-  .hero-orbits { width: 114%; }
-  .specimen-label { display: none; }
-  .comparison-stage { padding-top: 1.65rem; }
-  .site-footer { align-items: flex-start; margin-top: 1.3rem; }
-  .site-footer div { flex-direction: column; }
-}
-@media (max-width: 22rem) {
-  .shell { width: calc(100% - 1.8rem); }
-  .site-nav { gap: .62rem; }
-  .hero-figure { right: -.45rem; }
-  .hero-words h1 { font-size: 4rem; }
-  .hero-actions { gap: .2rem .8rem; }
+@media (max-width: 32rem) {
+  .shell { width: calc(100% - 2rem); }
+  .brand { font-size: 1.17rem; }
+  .masthead-games { font-size: .61rem; }
+  .masthead-games span { padding-inline: .15rem; }
+  .page-intro { margin-bottom: .85rem; font-size: .96rem; }
+  .site-footer { flex-direction: column; padding-block: 1rem 1.45rem; }
 }
