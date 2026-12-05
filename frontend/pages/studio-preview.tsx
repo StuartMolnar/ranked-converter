@@ -45,7 +45,7 @@ export default function StudioPreview({editorial, content, allowedOrigins}: Prev
 
   if (!draft) return <main className="shell"><p>Open Site preview in Sanity Studio to see the draft.</p></main>
   if (draft.kind === 'copy') {
-    return <Home editorial={{introduction: draft.introduction, methodology: draft.methodology}} content={{...content, faqs: draft.faqs}}/>
+    return <Home studioPreview editorial={{introduction: draft.introduction, methodology: draft.methodology}} content={{...content, faqs: draft.faqs}}/>
   }
   const source = content.editions[0]?.datasets[draft.game]
   const name = source?.ranks.some((r) => r.name === draft.name) ? draft.name : draft.publishedName
@@ -56,5 +56,5 @@ export default function StudioPreview({editorial, content, allowedOrigins}: Prev
   }
   const ranks = [...content.ranks.filter((r) => r.game !== draft.game || r.name !== name),
     {game: draft.game, name, explanation: draft.explanation, iconUrl: draft.iconUrl}]
-  return <Home key={draft.game + name} editorial={editorial} content={{...content, ranks}} previewRank={{game: draft.game, name}}/>
+  return <Home studioPreview key={draft.game + name} editorial={editorial} content={{...content, ranks}} previewRank={{game: draft.game, name}}/>
 }

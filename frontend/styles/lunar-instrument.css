@@ -58,16 +58,6 @@
   to { transform: translate(-4%, 3%) rotate(-7deg); opacity: .62; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html[data-atlas-intro] .anomaly-optics {
-    animation: anomaly-kindle 1.9s ease-in-out both;
-  }
-}
-@keyframes anomaly-kindle {
-  0%, 100% { background-color: transparent; }
-  50% { background-color: rgb(222 250 248 / .32); }
-}
-
 @supports not (mask-mode: luminance) {
   .anomaly-optics { display: none; }
 }
