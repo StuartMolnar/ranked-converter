@@ -233,6 +233,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
   .terrain-scene::before { background-size: 1.65rem 1.65rem; }
   .game-controls { gap: .4rem .85rem; }
   .game-button { font-size: .88rem; }
+  .result-name { font-size: clamp(2.25rem, 11vw, 3.2rem); }
   .rank-input select { min-height: 2.8rem; }
   .edition-bar { gap: .25rem 1.1rem; padding-inline: 1rem; }
   .edition-choice select { max-width: 11rem; }
