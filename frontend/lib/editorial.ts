@@ -6,7 +6,7 @@ export interface Editorial {
 }
 
 const defaultCopy: Editorial = {
-  introduction: 'See where your rank lands on the other ladder by comparing the share of players at or above you in each game.',
+  introduction: 'Find the rank that puts you in a similar position on the other game’s ladder.',
   methodology: 'A rank describes a slice of a game’s ranked population. Two ranks can occupy a similar position even when the games reward different skills.',
 }
 

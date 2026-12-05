@@ -1,7 +1,7 @@
 import type { AppProps } from "next/app";
 import AtlasIntro from "../components/AtlasIntro";
-import "@fontsource/barlow-condensed/latin-700.css";
-import "@fontsource/barlow-condensed/latin-800.css";
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
 import "@fontsource-variable/dm-sans/wght.css";
 import "../styles/globals.css";
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Dataset } from "../lib/datasets";
 import type { Edition, RankPageContent } from "../lib/rank-reader";
 import { regionLabels, type RegionId } from "../lib/rank-content";
@@ -85,7 +85,23 @@ function AboutData({ edition, notes }: {edition: Edition; notes: RankPageContent
 
 export interface PreviewRank { game: GameId; name: string }
 
-export default function RankComparison({ content, previewRank }: { content: RankPageContent; previewRank?: PreviewRank }) {
+export default function RankComparison({ content, previewRank, methodology }: {
+  content: RankPageContent;
+  previewRank?: PreviewRank;
+  methodology: string;
+}) {
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // Keep saved links to the old sections useful after moving them into the disclosure.
+    function openLinkedDetails() {
+      if (details.current && ["#sources", "#methodology"].includes(window.location.hash)) {
+        details.current.open = true;
+      }
+    }
+    openLinkedDetails();
+    window.addEventListener("hashchange", openLinkedDetails);
+    return () => window.removeEventListener("hashchange", openLinkedDetails);
+  }, []);
   const [game, setGame] = useState<GameId>(previewRank?.game ?? "league");
   const [choice, setChoice] = useState({region: content.editions[0].region, period: content.editions[0].period});
   const edition = content.editions.find(item => item.region === choice.region && item.period === choice.period) ?? content.editions[0];
@@ -117,10 +133,56 @@ export default function RankComparison({ content, previewRank }: { content: Rank
   }
 
   return (
-    <section id="converter" className="converter-section scroll-mt-4" aria-labelledby="comparison-title">
-      <div className="section-heading flex flex-wrap items-center justify-between gap-3">
-        <h2 id="comparison-title" className="heading-lg">Compare ranks</h2>
-        <div className="flex flex-wrap items-center gap-3">
+    <section id="converter" className="converter-section" aria-label="Rank comparison" tabIndex={-1}>
+      <div className="comparison-box">
+        <div className="comparison-panels">
+          <div className="source-panel">
+            <h2 className="panel-label">Your rank</h2>
+            <fieldset className="game-fieldset" disabled={missingData}>
+              <legend className="sr-only">Source game</legend>
+              <div className="game-controls">
+                {gameIds.map(id => <label className="game-choice" key={id}>
+                  <input className="sr-only" type="radio" name="game" value={id} checked={game === id} onChange={() => changeGame(id)} />
+                  <span className="game-button"><Icon name={id} size={17}/>{datasets[id].name}</span>
+                </label>)}
+              </div>
+            </fieldset>
+            <label className="field-label" htmlFor="rank">Rank division</label>
+            <div className="rank-input">
+              {sourceRank?.iconUrl && <span className="source-badge" aria-hidden="true"><RankBadge rank={rank} iconUrl={sourceRank.iconUrl}/></span>}
+              <select id="rank" value={rank} onChange={event => setRank(event.target.value)} disabled={missingData}>
+                <option value="">Choose a rank</option>
+                {sourceGame.ranks.map(division => <option key={division.name} value={division.name}>{division.name}</option>)}
+              </select>
+              <span className="rank-chevron" aria-hidden="true"><Icon name="chevron" size={16}/></span>
+            </div>
+            <noscript><p>Enable JavaScript to compare another rank.</p></noscript>
+          </div>
+          <div className="result-panel">
+            <button
+              type="button" className="join-mark" disabled={missingData}
+              aria-label={`Swap games and use ${match?.target.name ?? startingRank(otherGame, targetGame.ranks)} in ${targetGame.name} as your rank`}
+              title="Use the equivalent rank as your source"
+              onClick={() => {
+                setGame(otherGame);
+                setRank(match?.target.name ?? startingRank(otherGame, targetGame.ranks));
+              }}
+            >
+              <Icon name="compare" size={18}/>
+            </button>
+            <div className="result-content" aria-live="polite" aria-atomic="true">
+              <h2 className="panel-label result-label">Equivalent in {targetGame.name}</h2>
+              {match ? <>
+                <div className="rank-result" key={`${otherGame}-${match.target.name}`}>
+                  <div className="crest-frame"><RankBadge rank={match.target.name} iconUrl={targetRank?.iconUrl}/></div>
+                  <p className="result-name">{match.target.name}</p>
+                </div>
+                <p className="result-foot">Matched at the <strong>top {percent(match.topPercent)}</strong> of each ladder.</p>
+              </> : <p className="empty-result">{missingData ? "Rank data unavailable for this comparison." : rank ? "No matching division. Try another rank." : "Choose a rank to see its equivalent."}</p>}
+            </div>
+          </div>
+        </div>
+        <div className="edition-bar">
           <label className="edition-choice">Region
             <select value={edition.region} onChange={event => changeEdition(event.target.value, edition.period)}>
               {Object.entries(regionLabels).map(([id, label]) =>
@@ -130,80 +192,33 @@ export default function RankComparison({ content, previewRank }: { content: Rank
               )}
             </select>
           </label>
-          {months.length > 1 ? <label className="edition-choice">
-            <Icon name="calendar" size={15}/> Comparison month
+          {months.length > 1 ? <label className="edition-choice">Data month
             <select value={edition.period} onChange={event => changeEdition(edition.region, event.target.value)}>
               {months.map(item => <option key={item.period} value={item.period}>{item.datasets.league.period}</option>)}
             </select>
-          </label> : <a href="#sources" className="snapshot-link inline-flex items-center gap-2"><Icon name="calendar" size={15}/>{sourceGame.period}</a>}
+          </label> : <span className="edition-date">Data month <time dateTime={edition.period}>{sourceGame.period}</time></span>}
         </div>
       </div>
-      <div className="comparison-box">
-        <div className="comparison-panels grid md:grid-cols-2">
-          <div className="source-panel">
-            <h3 className="panel-label flex items-center gap-2.5"><Icon name="tune" size={17}/>Your rank</h3>
-            <fieldset className="game-fieldset" disabled={missingData}>
-              <legend className="field-label">Source game</legend>
-              <div className="game-controls grid grid-cols-2 gap-2">
-                {gameIds.map((id) => <label className="game-choice relative" key={id}>
-                  <input className="peer sr-only" type="radio" name="game" value={id} checked={game === id} onChange={() => changeGame(id)} />
-                  <span className="game-button flex items-center justify-center gap-2 rounded-sm border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-lime"><Icon name={id} size={19}/>{datasets[id].name}</span>
-                </label>)}
-              </div>
-            </fieldset>
-            <label className="field-label block" htmlFor="rank">Rank division</label>
-            <div className="rank-input relative">
-              {sourceRank?.iconUrl && <span className="source-badge" aria-hidden="true"><RankBadge rank={rank} iconUrl={sourceRank.iconUrl}/></span>}
-              <select id="rank" value={rank} onChange={(event) => setRank(event.target.value)} disabled={missingData}>
-                <option value="">Choose a rank</option>
-                {sourceGame.ranks.map((division) => <option key={division.name} value={division.name}>{division.name}</option>)}
-              </select>
-              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"><Icon name="chevron"/></span>
-            </div>
-            {match && <p className="rank-explanation">{match.source.name} or higher is the top {percent(match.source.topEnd)}.</p>}
-            {sourceRank?.explanation && <p className="rank-explanation">{sourceRank.explanation}</p>}
-            <noscript><p className="mt-3 text-sm">Enable JavaScript to compare another rank.</p></noscript>
+      <details id="methodology" className="comparison-details" ref={details}>
+        <summary>How this comparison works<span className="details-toggle" aria-hidden="true">+</span></summary>
+        <div className="details-content">
+          <div className="method-copy">
+            <p>We take the midpoint of your division’s percentile range and find the division at that same point on the other ladder.</p>
+            {methodology && <p>{methodology}</p>}
+            {match && <p>{match.source.name} or higher accounts for the top {percent(match.source.topEnd)} of {sourceGame.name} players.</p>}
+            {sourceRank?.explanation && <p>{sourceRank.explanation}</p>}
+            {match && targetRank?.explanation && <p>{targetRank.explanation}</p>}
           </div>
-          <div className="result-panel relative">
-            <button
-              type="button"
-              className="join-mark"
-              disabled={missingData}
-              aria-label={`Swap games and use ${match?.target.name ?? startingRank(otherGame, targetGame.ranks)} in ${targetGame.name} as your rank`}
-              title="Use the equivalent rank as your source"
-              onClick={() => {
-                setGame(otherGame);
-                setRank(match?.target.name ?? startingRank(otherGame, targetGame.ranks));
-              }}
-            >
-              <Icon name="compare" size={16}/>
-            </button>
-            <div className="result-grid" aria-hidden="true"/>
-            <div className="relative" aria-live="polite" aria-atomic="true">
-              <h3 className="panel-label result-label flex items-center gap-2.5"><Icon name="compass" size={17}/>Equivalent rank</h3>
-              {match ? <>
-                <div className="rank-result flex items-center">
-                  <div className="crest-frame"><RankBadge rank={match.target.name} iconUrl={targetRank?.iconUrl}/></div>
-                  <div>
-                    <div className="result-game">{targetGame.name}</div>
-                    <p className="result-name">{match.target.name}</p>
-                  </div>
-                </div>
-                <div className="result-foot flex items-center gap-2.5">
-                  <span className="top-chip">Top {percent(match.topPercent)}</span>
-                  <span>Midpoint of {match.source.name}</span>
-                </div>
-                {targetRank?.explanation && <p className="rank-explanation">{targetRank.explanation}</p>}
-              </> : <div className="empty-result">
-                <p>{missingData ? "Rank data unavailable" : rank ? "No matching division" : "Choose a rank to compare"}</p>
-                <span>{missingData ? "The comparison needs distributions for both games." : rank ? "Select another division to try again." : "Your equivalent rank will appear here."}</span>
-              </div>}
-            </div>
-          </div>
+          {match && <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}/>}
+          <AboutData edition={edition} notes={content.notes}/>
+          {content.faqs.length > 0 && <section className="faq-section" aria-labelledby="faq-title">
+            <h3 id="faq-title" className="scale-title">Frequently asked questions</h3>
+            {content.faqs.map(({question, answer}, index) => <details className="faq-item" key={index}>
+              <summary>{question}</summary><p>{answer}</p>
+            </details>)}
+          </section>}
         </div>
-        {match && <PercentilePlot {...match} sourceGame={sourceGame} targetGame={targetGame}/>}
-        <AboutData edition={edition} notes={content.notes}/>
-      </div>
+      </details>
     </section>
   );
 }
