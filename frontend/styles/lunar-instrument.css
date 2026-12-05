@@ -5,11 +5,14 @@
   overflow: visible;
   filter: drop-shadow(5px 11px 8px #110d0b65);
 }
+@media (min-width: 48.01rem) {
+  /* Keep the moving hairline above the converter card on a two-column layout. */
+  .lunar-orbit:has(> .percentile-slide-rule) { margin-top: calc(var(--instrument-size) * -.13); }
+}
 @media (prefers-reduced-motion: no-preference) {
   html[data-atlas-intro] .percentile-rule-cursor {
     animation: percentile-rule-index 1.4s .52s cubic-bezier(.2,.7,.2,1) both;
   }
-
 }
 @keyframes percentile-rule-index {
   from { transform: translateX(-24px); }
