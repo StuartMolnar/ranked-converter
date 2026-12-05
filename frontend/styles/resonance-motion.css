@@ -3,7 +3,6 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   .anomaly-arrival {
     --core-size: clamp(6rem, 14.5vmin, 9rem);
-    --turn-time: 1100ms;
     --pop-time: 150ms;
     position: fixed;
     z-index: 1000;
@@ -25,7 +24,6 @@
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
     opacity: 0;
   }
   .anomaly-arrival::after {
@@ -35,23 +33,8 @@
     box-shadow: 0 0 .5rem #c4a6ee44, inset 0 0 .35rem #b5e6dd3b;
     opacity: 0;
   }
-  .arrival-skip {
-    position: absolute;
-    right: max(1.1rem, env(safe-area-inset-right));
-    bottom: max(1rem, env(safe-area-inset-bottom));
-    min-height: 44px;
-    padding: .55rem .65rem;
-    border: 0;
-    border-radius: .3rem;
-    color: #e9e2ed;
-    background: #181421c4;
-    font: 500 .79rem/1.3 var(--font-sans, sans-serif);
-    cursor: pointer;
-  }
-  .arrival-skip:hover, .arrival-skip:focus-visible { color: white; outline: 1px solid #c5aed8; }
-
   .anomaly-arrival[data-ready] .arrival-orb {
-    animation: core-spin var(--turn-time) both;
+    animation: core-appear 140ms ease-out both;
   }
   .anomaly-arrival[data-ready] .arrival-core {
     animation: core-pop var(--pop-time) var(--turn-time) both;
@@ -64,12 +47,7 @@
   }
 }
 
-/* A small wind-up makes the clockwise turn read before the core snaps shut. */
-@keyframes core-spin {
-  0% { opacity: .45; transform: rotate(0); animation-timing-function: ease-out; }
-  18% { opacity: 1; transform: rotate(-14deg); animation-timing-function: cubic-bezier(.52, 0, .62, 1); }
-  100% { opacity: 1; transform: rotate(360deg); }
-}
+@keyframes core-appear { from { opacity: .45; } to { opacity: 1; } }
 @keyframes core-pop {
   0% { transform: scale(1); animation-timing-function: ease-out; }
   28% { transform: scale(1.075); animation-timing-function: cubic-bezier(.58, 0, .85, .32); }
