@@ -11,6 +11,8 @@
     "build": "sanity build",
     "worker": "sanity exec worker/run.mjs --with-user-token",
     "worker:once": "sanity exec worker/run.mjs --with-user-token -- --once",
+    "badges:check": "sanity exec badges/run.mjs --with-user-token -- --check",
+    "badges:import": "sanity exec badges/run.mjs --with-user-token",
     "test:worker": "node --test worker/*.test.mjs",
     "typecheck": "tsc --noEmit"
   },

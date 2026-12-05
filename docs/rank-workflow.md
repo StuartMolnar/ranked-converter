@@ -2,6 +2,20 @@
 
 The review branch connects the converter to the Rank Atlas Sanity project. You can try a badge immediately. The background worker is needed only for pulling statistics from the source websites.
 
+## Fill the rank catalog with official badges
+
+Pull `rebuild/rank-equivalence` in GitHub Desktop. From the `studio` folder, use the same Sanity CLI login you used for the scraper.
+
+```sh
+npm run badges:import
+```
+
+The command fills empty badge fields and prints how many ranks it verified in Sanity. It preserves images already selected by an editor. A rank that exists only as a draft receives its badge in that draft. Publish it in **Rank catalog** when ready. To preview the counts without uploading anything, run `npm run badges:check`.
+
+League uses ten tier emblems from Riot's ranked-emblems archive. Iron through Diamond share their tier emblem across divisions I–IV. The included copies are resized to 256 × 256 from the original transparent PNGs. [Riot Developer Portal](https://developer.riotgames.com/docs/lol#ranked-info_icons-and-emblems) · [Emblem archive](https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip)
+
+VALORANT uses 25 individually labeled, transparent PNGs from the official, community-maintained VALORANT Wiki. The division artwork was checked against Riot Support's rank chart. Each uploaded asset includes its source and Riot Games credit. [Official wiki rank list](https://wiki.playvalorant.com/en-us/Competitive#Ranks) · [Riot Support rank chart](https://support.riotgames.com/en-us/valorant/gameplay/valorant-competitive-mode-faq)
+
 ## Publish your first badge
 
 1. In GitHub Desktop, select `ranked-converter`, switch to `rebuild/rank-equivalence`, then fetch and pull. Use Node.js 24 or Node.js 22.18 or newer.
