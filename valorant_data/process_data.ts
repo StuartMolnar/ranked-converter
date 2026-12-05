@@ -1,122 +1,85 @@
 import { Decimal } from 'decimal.js';
-import logger from './log_conf';
 
-/**
- * Interface for the rank data object.
- * 
- * @interface
- * 
- * @property {string} tier - The tier of the league rank.
- * 
- * @property {Decimal} rank_percentile - The percentage of players at or above this rank.
- * 
- * @property {Decimal} cumulative_percentile - The cumulative percentage of players at or above this rank.
- */
+export interface SourceDivision {
+    tier: string;
+    percentage: string;
+}
+
 export interface RankData {
     tier: string;
     rank_percentile: Decimal;
     cumulative_percentile: Decimal;
 }
 
-            
+type SourceBlock = string | string[][];
+interface SourceArticle { title: string; blocks: SourceBlock[] }
 
-/**
- * Processes a list of league ranks with associated percentages. Adjusts the percentages (if necessary) so that they sum up to 100.
- */
-class RankDataProcessor {
-    public processedData: RankData[];
-
-    /**
-     * Creates a new RankDataProcessor instance.
-     *
-     * Processes a list of league ranks with associated percentages. Adjusts the percentages (if necessary) so that they sum up to 100.
-     * 
-     * @param lines - An array of strings, each representing a league rank and associated percentage.
-     * 
-     * @returns A new RankDataProcessor instance, with the processed data returned as its value.
-     * 
-     * @usage const processedData = new RankDataProcessor(lines);
-     */
-    constructor(lines: string[]) {
-        try {
-            this.processedData = this.adjustPercentages(this.parseLines(lines));
-            logger.info("RankDataProcessor instance created successfully.");
-        } catch(error) {
-            if (error instanceof Error) {
-                logger.error(`Error occurred while creating RankDataProcessor instance: ${error.message}`);
-            } else {
-                // This will handle situations where the thrown error isn't an instance of Error.
-                logger.error(`Error occurred while creating RankDataProcessor instance: ${error}`);
-            }
-            throw error;
-        }
-    }
-
-    /**
-     * Parses lines into an array of objects, each containing a tier, rank percentage, and cumulative percentage.
-     *
-     * @param lines - An array of strings, each representing a league rank and associated percentage.
-     * @returns An array of objects, each containing a tier, rank percentage, and cumulative percentage.
-     */
-    private parseLines(lines: string[]): RankData[] {
-        // The regex matches a sequence at the start of the line containing letters and optional spaces/digits,
-        // followed by a space and a percentage. This accommodates for league ranks like 'Iron 1' as well as 'Radiant'.
-        let regex = /^([a-zA-Z\s]*\d*)\s(\d+.\d+)%/;
-
-
-        let cumulative_percentile = new Decimal(0);
-        let processedData: RankData[] = [];
-    
-        for(let line of lines) {
-            let match = line.match(regex);
-    
-            if (match) {
-                let tier = match[1].trim();
-                let rank_percentile = new Decimal(match[2]);
-                cumulative_percentile = cumulative_percentile.plus(rank_percentile);
-                processedData.push({ tier, rank_percentile, cumulative_percentile });
-            } else {
-                logger.error(`Could not parse line: "${line}"`);
-                throw new Error(`Could not parse line: "${line}"`);
-            }
-        }
-    
-        logger.info("Lines parsed successfully.");
-        return processedData;
-    }
-
-    /**
-     * Adjusts the percentages in the processed data so that they sum up to 100.
-     *
-     * @param processedData - An array of objects, each containing a tier, rank percentage, and cumulative percentage.
-     * @returns An array of objects, each containing a tier, rank percentage, and cumulative percentage, adjusted so that they sum up to 100.
-     */
-    private adjustPercentages(processedData: RankData[]): RankData[] {
-        try {
-            const totalInaccuracy = new Decimal(100).minus(processedData[processedData.length - 1].cumulative_percentile);
-            let cumulative_percentile = new Decimal(0);
-
-            for (let item of processedData) {
-                item.rank_percentile = item.rank_percentile.plus(item.rank_percentile.dividedBy(100).times(totalInaccuracy));
-                cumulative_percentile = cumulative_percentile.plus(item.rank_percentile);
-                item.cumulative_percentile = cumulative_percentile;
-            }
-
-            logger.info("Percentages adjusted successfully.");
-            return processedData;
-        } catch(error) {
-            
-            if (error instanceof Error) {
-                logger.error(`Error occurred while creating RankDataProcessor instance: ${error.message}`);
-                logger.error(`Error occurred while adjusting percentages: ${error.message}`);
-                throw new Error(`Error occurred while adjusting percentages: ${error.message}`);
-            } else {
-                // This will handle situations where the thrown error isn't an instance of Error.
-                logger.error(`Error occurred while adjusting percentages: ${error}`);
-                throw new Error(`Error occurred while adjusting percentages: ${error}`);
-            }
-        }
-    }
+// Puppeteer executes this function in the page. Preserve the boundaries between
+// cells, including empty cells at the bottom of a partially filled column.
+export function readArticle(): SourceArticle {
+    const article = document.querySelector('article');
+    if (!article) throw new Error('Could not find the Esports Tales article.');
+    const blocks = Array.from(article.querySelectorAll('h1,h2,table')).map(el => {
+        if (!(el instanceof HTMLTableElement)) return el.textContent?.trim() || '';
+        return Array.from(el.rows, row => Array.from(row.cells, cell => cell.textContent?.trim() || ''));
+    });
+    return {title: article.querySelector('h1')?.textContent?.trim() || '', blocks};
 }
 
-export default RankDataProcessor;
+export function parseArticle({title, blocks}: SourceArticle): {period: string; divisions: SourceDivision[]} {
+    const monthNames = 'January|February|March|April|May|June|July|August|September|October|November|December';
+    const titlePattern = new RegExp('^Valorant Rank Distribution in ((?:' + monthNames + ') 20\\d{2})\\b', 'i');
+    const period = titlePattern.exec(title)?.[1];
+    if (!period) throw new Error('Could not identify the Valorant article and its measurement month.');
+    const heading = blocks.indexOf(period);
+    if (heading < 0 || blocks.lastIndexOf(period) !== heading) throw new Error('Expected one dated section for ' + period + '.');
+    const tables: string[][][] = [];
+    for (const block of blocks.slice(heading + 1)) {
+        if (typeof block === 'string') break;
+        const headers = block[0] || [];
+        if (headers.length > 0 && headers.length % 2 === 0 &&
+            headers.every((value, i) => value.toLowerCase() === (i % 2 ? 'percentage' : 'rank'))) {
+            tables.push(block);
+        }
+    }
+    if (tables.length !== 1) throw new Error('Expected one Rank/Percentage table for ' + period + '.');
+    const [headers, ...rows] = tables[0];
+    const columns: SourceDivision[][] = Array.from({length: headers.length / 2}, () => []);
+    for (const cells of rows) {
+        if (cells.length !== headers.length) throw new Error('Incomplete division row.');
+        for (let i = 0; i < cells.length; i += 2) {
+            const [tier, percentage] = [cells[i], cells[i + 1]];
+            if (tier || percentage) columns[i / 2].push({tier, percentage});
+        }
+    }
+    // The next pair of columns continues up the ladder.
+    return {period, divisions: ([] as SourceDivision[]).concat(...columns).reverse()};
+}
+
+export function processDivisions(divisions: SourceDivision[]): RankData[] {
+    const expected = ['Radiant'];
+    for (const tier of ['Immortal', 'Ascendant', 'Diamond', 'Platinum', 'Gold', 'Silver', 'Bronze', 'Iron']) {
+        for (const division of [3, 2, 1]) expected.push(tier + ' ' + division);
+    }
+    if (divisions.length !== expected.length || divisions.some((row, i) => row.tier !== expected[i])) {
+        throw new Error('The table must contain the full Valorant ladder in strongest-to-weakest order.');
+    }
+    const shares = divisions.map(({tier, percentage}) => {
+        const match = /^(\d+(?:\.\d+)?)\s*%$/.exec(percentage);
+        if (!match) throw new Error('Invalid percentage for ' + tier + '.');
+        const share = new Decimal(match[1]);
+        if (share.lte(0) || share.gt(100)) throw new Error('Invalid percentage for ' + tier + '.');
+        return share;
+    });
+    const total = Decimal.sum(...shares);
+    if (total.minus(100).abs().gt('0.5')) throw new Error('Division shares must sum to approximately 100%.');
+    let cumulative = new Decimal(0);
+    return divisions.map(({tier}, i) => {
+        cumulative = cumulative.plus(shares[i]);
+        return {
+            tier,
+            rank_percentile: shares[i].times(100).div(total),
+            cumulative_percentile: cumulative.times(100).div(total),
+        };
+    });
+}
