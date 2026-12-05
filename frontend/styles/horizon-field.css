@@ -1,0 +1,22 @@
+.horizon-field {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 88% 62%, #6d3f29 0%, #422f24 22%, transparent 59%),
+    linear-gradient(173deg, #181714 15%, #25211c 53%, #4c352b 68%, #201c18 93%);
+}
+.horizon-field::before, .horizon-field::after {
+  content: ""; position: absolute; pointer-events: none;
+  background: repeating-radial-gradient(ellipse at 56% 150%, transparent 0 12px, #bb8d6570 13px, transparent 14px 19px);
+  mask-image: linear-gradient(transparent 2%, #000 26%, #0009 92%);
+}
+.horizon-field::before {
+  inset: 45% -30% -13%; transform: rotate(5deg) skewX(-15deg);
+}
+.horizon-field::after {
+  inset: 65% -18% -25%; transform: rotate(-7deg) skewX(7deg);
+  background-color: #292019;
+}
+.horizon-field > canvas {
+  position: absolute; z-index: 1; display: block; width: 100%; height: 100%; opacity: 0;
+}
+.horizon-field > canvas[data-ready] { opacity: 1; }

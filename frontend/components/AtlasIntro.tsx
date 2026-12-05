@@ -8,8 +8,8 @@ const startIntro = `(() => {
   if (motion.matches || location.hash || window.scrollY || navigation?.type === 'back_forward') return;
 
   const stage = document.querySelector('.atlas-intro');
-  const map = document.querySelector('.terrain-scene img.terrain-map');
-  if (!stage || !map) return;
+  const instrument = document.querySelector('.terrain-scene .lunar-orbit');
+  if (!stage || !instrument) return;
   const root = document.documentElement;
   const listeners = new AbortController();
   const options = {signal: listeners.signal};
@@ -22,34 +22,22 @@ const startIntro = `(() => {
     listeners.abort();
     clearTimeout(timeout);
   }
-  function playWhenReady() {
-    if (root.getAttribute('data-atlas-intro') !== 'pending' || !map.complete) return;
-    if (!map.naturalWidth) { finish(); return; }
-    clearTimeout(timeout);
-    root.setAttribute('data-atlas-intro', '');
-    timeout = setTimeout(finish, 3400);
-  }
   function start() {
     if (listeners.signal.aborted || root.hasAttribute('data-atlas-intro') || document.hidden) return;
-    const bounds = map.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
+    const bounds = instrument.getBoundingClientRect();
+    if (!bounds.width || !bounds.height || getComputedStyle(stage).display !== 'none') return;
     layout.disconnect();
     const width = root.clientWidth;
     const height = window.innerHeight;
-    // Preserve the original contour drawing's proportions before it unfolds across the canvas.
-    const startWidth = Math.min(288, width * .56, height * .32 / .366);
-    const startHeight = startWidth * .366;
-    root.style.setProperty('--atlas-start-scale', startWidth / bounds.width);
-    root.style.setProperty('--atlas-start-scale-y', startHeight / bounds.height);
+    const medallionWidth = Math.min(110, Math.max(86, width * .14));
+    const scale = medallionWidth / bounds.width;
+    root.style.setProperty('--atlas-start-scale', scale);
     root.style.setProperty('--atlas-start-x', (width / 2 - bounds.left - bounds.width / 2) + 'px');
     root.style.setProperty('--atlas-start-y', (height / 2 - bounds.top - bounds.height / 2) + 'px');
-    root.style.setProperty('--atlas-caption-offset', (startHeight / 2 + 18) + 'px');
-    root.setAttribute('data-atlas-intro', 'pending');
-    timeout = setTimeout(finish, 1500);
-    playWhenReady();
+    root.style.setProperty('--atlas-caption-offset', (bounds.height * scale / 2 + 18) + 'px');
+    root.setAttribute('data-atlas-intro', '');
+    timeout = setTimeout(finish, 3400);
   }
-  map.addEventListener('load', playWhenReady, options);
-  map.addEventListener('error', finish, options);
   stage.addEventListener('click', finish, options);
   stage.addEventListener('animationend', event => {
     if (event.animationName === 'atlas-intro-lifetime') finish();
@@ -62,7 +50,7 @@ const startIntro = `(() => {
     else if (root.hasAttribute('data-atlas-intro')) finish();
   }, options);
   motion.addEventListener('change', finish, options);
-  layout.observe(map);
+  layout.observe(instrument);
   start();
 })();`;
 

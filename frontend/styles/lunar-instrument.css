@@ -1,0 +1,61 @@
+/* The case has a visible barrel at right, a pale enamel face and a recessed copper throat. */
+.lunar-instrument {
+  position: relative; width: 100%; height: 100%; isolation: isolate;
+  filter: drop-shadow(.7rem 1.2rem 1rem #110d0c54);
+}
+.lunar-case {
+  position: absolute; inset: 3%; border-radius: 50%; transform: rotate(18deg) scaleX(.86);
+}
+.lunar-case::before {
+  content: ""; position: absolute; inset: 1.1% -4.1% -1.1% 2.2%; border-radius: 50%;
+  background:
+    repeating-radial-gradient(ellipse 98% 99% at 46% 48%, transparent 0 .75px, #0e0e0b70 .95px 1.5px, #ffebd671 1.7px 2.1px, transparent 2.3px 3.1px),
+    conic-gradient(from -38deg, #5c5248, #e9e4d7 15%, #9c9a90 27%, #302f2d 40%, #65554a 60%, #a09b8c 78%, #423b32 93%, #5c5248);
+  box-shadow: inset 0 0 0 1px #3d3931;
+}
+.lunar-pivot {
+  position: absolute; right: -5%; top: 45%; width: 6.4%; height: 12%; border-radius: 48%;
+  transform: rotate(-7deg);
+  background: radial-gradient(ellipse 48% 44% at 68% 49%, #242527 47%, #575854 63%, #202220 74%, transparent 79%),
+              linear-gradient(110deg, #393c3b 8%, #a49f8f 30%, #eae8d7 48%, #8b8a80 58%, #393c3a 78%);
+  box-shadow: 1px 1px 2px #18171299;
+}
+.lunar-bezel, .lunar-dial, .lunar-throat, .lunar-aperture {
+  position: absolute; border-radius: 50%;
+}
+.lunar-bezel {
+  inset: 0;
+  background: conic-gradient(from -68deg, #6b5342, #f7eee0 10%, #ccab8c 20%, #443c34 34%, #e4dfd1 46%, #73685a 60%, #2e2b28 72%, #fff1d0 86%, #6b5342);
+  box-shadow: inset 0 0 0 1px #eee4cb91, 0 0 0 1px #2d292580;
+}
+.lunar-dial {
+  inset: 1.4%; overflow: hidden;
+  background: linear-gradient(126deg, #fff5df 0%, #e7dfc9 27%, #f4eddd 47%, #dbcdb2 73%, #ac9476 97%);
+  box-shadow: inset 2px 2px 2px #fffdf4b5, inset -2px -2px 4px #5f463277;
+}
+.lunar-dial::before {
+  content: ""; position: absolute; inset: 3.2%; border-radius: 50%;
+  background: repeating-conic-gradient(from -17deg, #67513a7d 0 .38deg, transparent .38deg 6deg);
+  mask-image: radial-gradient(closest-side, transparent 96%, #000 96.4%);
+}
+.lunar-throat {
+  inset: 11.6% 10.7% 10% 10.3%;
+  background: conic-gradient(from -50deg, #4e3327, #bf794e 13%, #e0ab7e 25%, #805037 39%, #3f2e24 55%, #5c3d2d 71%, #d49164 89%, #4e3327);
+  box-shadow: 0 0 0 1px #fdf6e1, inset 1px 2px 4px #271911ab;
+}
+.lunar-aperture {
+  inset: 4.1% 2.1% 2% 5%; overflow: hidden;
+  background: radial-gradient(ellipse at 35% 33%, #282622, #161715 72%);
+  box-shadow: inset 0 2px 6px #120e0ccc, 0 0 0 1px #46372a;
+}
+.lunar-surface {
+  position: absolute; inset: 7.5%; border-radius: 50%; overflow: hidden;
+  transform: rotate(-18deg) scaleX(1.075);
+  background:
+    radial-gradient(ellipse 11% 9% at 28% 35%, #62564988 44%, transparent 89%),
+    radial-gradient(ellipse 20% 18% at 35% 58%, #74695999 12%, transparent 94%),
+    radial-gradient(ellipse at 21% 28%, #e4cfaa 3%, #b39b79 31%, #6d5e4c 53%, #2d2925 72%, #242220 87%);
+  box-shadow: 1px 4px 9px #060706aa;
+}
+.lunar-surface canvas { display: block; width: 100%; height: 100%; opacity: 0; }
+.lunar-surface canvas[data-painted="true"] { opacity: 1; }
