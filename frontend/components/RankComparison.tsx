@@ -187,9 +187,11 @@ export default function RankComparison({ content, previewRank, methodology }: {
                   <div className="crest-frame"><RankBadge rank={match.target.name} iconUrl={targetRank?.iconUrl}/></div>
                   <p className="result-name">{match.target.name}</p>
                 </div>
+                <p className="target-range">
+                  {match.target.name} covers the <strong>{range(match.target, true)}</strong> of ranked {targetGame.name} players.
+                </p>
                 <p className="result-foot">
-                  {match.target.name} in {targetGame.name} is equivalent to {match.source.name} in {sourceGame.name} by percentile.
-                  {" "}They overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
+                  {match.source.name} and {match.target.name} overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
                 </p>
               </> : <p className="empty-result">{missingData ? "Rank data unavailable for this comparison." : rank ? "No matching division. Try another rank." : "Choose a rank to see its equivalent."}</p>}
             </div>
