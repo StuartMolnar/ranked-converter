@@ -31,44 +31,30 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .masthead-games, .panel-label, .edition-choice, .edition-date { font: .73rem/1.4 var(--mono); }
 .masthead-games { color: var(--muted); }
 .masthead-games span { padding-inline: .4rem; color: var(--rust); }
-.hero { position: relative; isolation: isolate; overflow: hidden; background: var(--canvas); padding-block: clamp(2.6rem, 5.2vw, 4.25rem); }
-.hero-inner { position: relative; z-index: 1; max-width: 56%; }
-.hero h1 { font: 400 clamp(4.25rem, 7.3vw, 6.55rem)/.93 var(--font-display); letter-spacing: -.043em; }
-.hero h1 em { color: var(--rust); }
-.hero-intro { max-width: 27rem; margin-top: 1rem; color: #524e41; font-size: 1.01rem; line-height: 1.5; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
-.terrain-scene { position: absolute; top: 0; right: 0; width: 47%; height: 100%; pointer-events: none; }
+.atlas-page { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100svh; }
+.page-main { flex: 1 0 auto; padding-block: clamp(4rem, 20svh, 12rem) 2rem; }
+.page-intro { max-width: 48ch; margin-bottom: 1.25rem; color: #443f34; font-size: 1.05rem; line-height: 1.5; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
+.terrain-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; isolation: isolate; pointer-events: none; background: var(--canvas); }
 .terrain-scene::before {
-  content: ""; position: absolute; inset: 0 1% 0 0;
-  background-image: linear-gradient(#93836b36 1px, transparent 1px), linear-gradient(90deg,#93836b36 1px,transparent 1px);
-  background-size: 1.6rem 1.6rem; mask-image: radial-gradient(ellipse at 55% 54%, #000 0%,transparent 70%);
+  content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(#97876822 1px, transparent 1px), linear-gradient(90deg,#97876822 1px,transparent 1px);
+  background-size: 2.5rem 2.5rem; background-position: center;
 }
-.terrain-map { position: absolute; inset: -2% -9% 0 -2%; background: url("/art/terrain.webp") center / 100% auto no-repeat; filter: var(--terrain-ink); mix-blend-mode: multiply; mask-image: linear-gradient(90deg, transparent,#000 14% 84%,transparent); }
+.terrain-map {
+  position: absolute; top: 0; left: 50%; translate: -50% 0; width: max(100%, 146svh); max-width: none; height: 100%;
+  filter: var(--terrain-ink); opacity: .71; mix-blend-mode: multiply;
+  mask-image: linear-gradient(90deg, transparent, #000 6% 94%, transparent), linear-gradient(to bottom, #000 66%, transparent 99%);
+  mask-composite: intersect;
+}
 .atlas-intro { display: none; }
 @media screen and (prefers-reduced-motion: no-preference) {
   html[data-atlas-intro] .atlas-intro {
     position: fixed; inset: 0; z-index: 10; display: block; overflow: hidden;
     animation: atlas-intro-lifetime 3360ms step-end forwards;
   }
-  .atlas-intro::before {
-    content: ""; position: absolute; inset: 0; background: var(--canvas);
-    animation: atlas-intro-veil 1035ms 1575ms ease-in-out both;
-  }
-  .atlas-intro__field {
-    position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
-    animation: atlas-intro-frame 1200ms 1470ms cubic-bezier(.4,0,.2,1) both;
-  }
-  .atlas-intro__map {
-    position: absolute; left: 50%; top: 50%; translate: -50% -50%;
-    width: var(--atlas-map-width); aspect-ratio: 1000 / 366;
-    animation: atlas-intro-travel 1530ms 1050ms cubic-bezier(.58,0,.18,1) both,
-               atlas-intro-veil 285ms 2490ms ease-out both;
-  }
-  .atlas-intro__ink {
-    display: block; width: 100%; height: 100%;
-    background: url("/art/terrain.webp") center / contain no-repeat;
-    filter: var(--terrain-ink);
-    mask-image: linear-gradient(to right,transparent,#000 12% 84%,transparent);
-    animation: atlas-intro-draw 1110ms cubic-bezier(.16,.67,.27,1) both;
+  html[data-atlas-intro] .terrain-map {
+    animation: atlas-intro-draw 1110ms cubic-bezier(.16,.67,.27,1) both,
+               atlas-intro-expand 1530ms 1050ms cubic-bezier(.58,0,.18,1) both;
   }
   .atlas-intro__caption {
     position: absolute; top: calc(50% + var(--atlas-caption-offset)); left: 50%; translate: -50% 0;
@@ -83,14 +69,14 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
     animation: atlas-intro-veil 375ms 1590ms ease-out both;
   }
   .atlas-intro__skip:hover { color: var(--rust); }
-  html[data-atlas-intro] .terrain-map {
-    animation: atlas-intro-veil 285ms 2490ms ease-in reverse both;
+  html[data-atlas-intro] .terrain-scene::before {
+    animation: atlas-intro-veil 1035ms 1575ms ease-in-out reverse both;
   }
-  html[data-atlas-intro] .hero-inner > * {
-    animation: atlas-intro-type 600ms 2415ms cubic-bezier(.2,.7,.2,1) both;
+  html[data-atlas-intro] .site-header, html[data-atlas-intro] .page-main, html[data-atlas-intro] .site-footer {
+    animation: atlas-intro-type 600ms 2480ms cubic-bezier(.2,.7,.2,1) both;
   }
-  html[data-atlas-intro] .hero h1 { animation-delay: 2565ms; }
-  html[data-atlas-intro] .hero-intro { animation-delay: 2715ms; }
+  html[data-atlas-intro="pending"] :is(.atlas-intro, .atlas-intro__caption, .atlas-intro__skip, .terrain-map, .site-header, .page-main, .site-footer),
+  html[data-atlas-intro="pending"] .terrain-scene::before { animation-play-state: paused; }
 }
 @keyframes atlas-intro-lifetime {
   0% { pointer-events: auto; }
@@ -98,17 +84,13 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
   100% { pointer-events: none; visibility: hidden; }
 }
 @keyframes atlas-intro-veil { from { opacity: 1; } to { opacity: 0; } }
-@keyframes atlas-intro-frame {
-  from { clip-path: inset(0); }
-  to { clip-path: inset(var(--atlas-crop-top) 0 var(--atlas-crop-bottom)); }
-}
-@keyframes atlas-intro-travel {
-  from { transform: scale(var(--atlas-start-scale)); }
-  to { transform: translate(var(--atlas-travel-x),var(--atlas-travel-y)); }
+@keyframes atlas-intro-expand {
+  from { transform: translate(var(--atlas-start-x), var(--atlas-start-y)) scale(var(--atlas-start-scale), var(--atlas-start-scale-y)); opacity: 1; }
+  to { transform: none; opacity: .71; }
 }
 @keyframes atlas-intro-draw {
-  from { clip-path: inset(0 91% 0 0);  }
-  to { clip-path: inset(0);  }
+  from { clip-path: inset(0 91% 0 0); }
+  to { clip-path: inset(0); }
 }
 @keyframes atlas-intro-caption {
   0%, 12% { opacity: 0; transform: translateY(4px); }
@@ -169,6 +151,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .edition-choice select { min-height: 2.1rem; max-width: 100%; padding: .15rem .15rem; border: 0; background: transparent; text-overflow: ellipsis; }
 .edition-choice select:hover { color: var(--rust); }
 .comparison-details { margin-block: 1.45rem 0; border-block: 1px solid var(--rule); }
+.comparison-details[open] { background: #fbf7ebf5; padding-inline: clamp(.85rem, 2vw, 1.5rem); }
 .comparison-details > summary { display: flex; justify-content: space-between; align-items: center; gap: .8rem; min-height: 3.65rem; font-weight: 600; }
 .comparison-details > summary::-webkit-details-marker { display: none; }
 .comparison-details > summary:hover, .source-item:hover { color: var(--rust); }
@@ -218,11 +201,9 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 @media (max-width: 48rem) {
   .shell { width: min(100% - 2.5rem, 40rem); }
   .site-header { min-height: 4rem; }
-  .hero { padding-block: 2.45rem; }
-  .hero-inner { max-width: 71%; }
-  .terrain-scene { width: 42%; right: -6%; }
-  .hero h1 { font-size: clamp(3.4rem, 8.4vw, 4.7rem); }
-  .hero-intro { max-width: 25rem; font-size: .94rem; }
+  .page-main { padding-top: clamp(3.5rem, 12svh, 6.5rem); }
+  .page-intro { font-size: .97rem; }
+  .terrain-map { width: max(100%, 110svh); }
   .comparison-panels { grid-template-columns: 1fr; }
   .source-panel, .result-panel { padding: 1.3rem 1.4rem; }
   .result-panel { border-radius: 0; }
@@ -240,11 +221,9 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
   .brand svg { width: 1.5rem; height: 1.5rem; }
   .masthead-games { font-size: .61rem; }
   .masthead-games span { padding-inline: .1rem; }
-  .hero { padding-block: 1.9rem; }
-  .hero-inner { max-width: 100%; }
-  .hero h1 { width: max-content; max-width: 100%; font-size: clamp(3.55rem, 12.3vw, 4.3rem); }
-  .hero-intro { max-width: 73%; margin-top: .6rem; font-size: .87rem; }
-  .terrain-scene { width: 36%; height: 58%; top: auto; bottom: .65rem; right: -3%; }
+  .page-main { padding-top: clamp(2.75rem, 8svh, 5rem); }
+  .page-intro { margin-bottom: 1rem; }
+  .terrain-scene::before { background-size: 1.65rem 1.65rem; }
   .game-controls { gap: .4rem .85rem; }
   .game-button { font-size: .88rem; }
   .rank-input select { min-height: 2.8rem; }

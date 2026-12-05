@@ -24,25 +24,25 @@ export default function Home({ editorial, content, previewRank }: HomeProps) {
       <meta name="description" content="Compare League of Legends and Valorant ranks by percentile using documented ranked distributions."/>
       <meta name="theme-color" content="#f4efdf"/>
       <link rel="icon" type="image/svg+xml" href="/atlas.svg"/>
+      <link rel="preload" as="image" href="/art/terrain.webp"/>
     </Head>
-    <a className="skip-link" href="#converter">Skip to rank converter</a>
-    <header id="top" className="site-header shell">
-      <a className="brand" href="#top" aria-label="Rank Atlas home"><AtlasMark size={29}/><span>Rank Atlas</span></a>
-      <p className="masthead-games">League of Legends <span aria-hidden="true">/</span> Valorant</p>
-    </header>
-    <main className="shell">
-      <div className="hero">
-        <div className="terrain-scene" aria-hidden="true"><div className="terrain-map"/></div>
-        <div className="hero-inner">
-          <h1>Rank <em>converter.</em></h1>
-          <p className="hero-intro">{editorial.introduction}</p>
-        </div>
+    <div id="top" className="atlas-page">
+      <div className="terrain-scene" aria-hidden="true">
+        <img className="terrain-map" src="/art/terrain.webp" alt="" width={1000} height={366} fetchPriority="high"/>
       </div>
-      <RankComparison content={content} previewRank={previewRank} methodology={editorial.methodology}/>
-    </main>
-    <footer className="site-footer shell">
-      <span>Independent project by Stuart Molnar.</span>
-      <span>Unaffiliated with Riot Games.</span>
-    </footer>
+      <a className="skip-link" href="#converter">Skip to rank converter</a>
+      <header className="site-header shell">
+        <h1><a className="brand" href="#top"><AtlasMark size={29}/><span>Rank Atlas</span></a></h1>
+        <p className="masthead-games">League of Legends <span aria-hidden="true">/</span> Valorant</p>
+      </header>
+      <main className="page-main shell">
+        <p className="page-intro">{editorial.introduction}</p>
+        <RankComparison content={content} previewRank={previewRank} methodology={editorial.methodology}/>
+      </main>
+      <footer className="site-footer shell">
+        <span>Independent project by Stuart Molnar.</span>
+        <span>Unaffiliated with Riot Games.</span>
+      </footer>
+    </div>
   </>;
 }
