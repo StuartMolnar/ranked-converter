@@ -190,12 +190,14 @@ export default function RankComparison({ content, previewRank, methodology }: {
                 <p className="target-range">
                   {match.target.name} covers the <strong>{range(match.target, true)}</strong> of ranked {targetGame.name} players.
                 </p>
-                <p className="result-foot">
-                  {match.source.name} and {match.target.name} overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
-                </p>
               </> : <p className="empty-result">{missingData ? "Rank data unavailable for this comparison." : rank ? "No matching division. Try another rank." : "Choose a rank to see its equivalent."}</p>}
             </div>
           </div>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          {match && <p className="overlap-row">
+            {match.source.name} and {match.target.name} overlap in the <strong>{range(match.overlap, true)}</strong> of each ladder.
+          </p>}
         </div>
         <div className="edition-bar">
           <label className="edition-choice">Region
