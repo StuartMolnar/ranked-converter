@@ -1,0 +1,45 @@
+.rank-studio-panel {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  line-height: 1.5;
+  color: var(--card-fg-color, inherit);
+}
+.rank-studio-panel > * { max-width: 52rem; }
+.rank-studio-panel h2, .rank-studio-panel h3 { margin: 0 0 .75rem; }
+.rank-studio-panel > p:empty { display: none; }
+.rank-studio-panel :is(input, select, button) {
+  box-sizing: border-box;
+  font: inherit;
+  padding: .45rem .7rem;
+  border: 1px solid var(--card-border-color, #78838e);
+  border-radius: .25rem;
+  color: inherit;
+  background: var(--card-bg-color, Canvas);
+}
+.rank-studio-panel button { cursor: pointer; }
+.rank-studio-panel button:disabled { opacity: .6; cursor: progress; }
+.rank-studio-panel :is(input, button, select, a):focus-visible { outline: 2px solid #749aff; outline-offset: 2px; }
+.rank-studio-panel a { color: inherit; }
+.rank-studio-panel label { display: grid; gap: .35rem; }
+.rank-studio-form { display: grid; gap: .75rem; justify-items: start; }
+.rank-studio-form label { width: min(100%, 22rem); }
+.rank-studio-form p, .rank-studio-jobs p { margin: 0; }
+.rank-studio-heading { display: flex; align-items: center; gap: 1rem; margin: 2rem 0 1rem; }
+.rank-studio-heading :is(h2, h3) { margin: 0; }
+.rank-preview-heading { margin-top: 0; }
+.rank-studio-jobs { list-style: none; margin: 0; padding: 0; }
+.rank-studio-jobs li { padding: .75rem 0; border-top: 1px solid var(--card-border-color, #78838e); }
+.rank-studio-jobs time { font-size: .875rem; }
+.rank-job-status { text-transform: capitalize; }
+.rank-preview-controls, .rank-preview-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin: 1rem 0; }
+.rank-preview-results section { padding: 1rem; border: 1px solid var(--card-border-color, #78838e); border-radius: .3rem; }
+.rank-preview-results dl { margin-bottom: 0; }
+.rank-preview-results dt { font-size: .875rem; }
+.rank-preview-results dd { margin: 0 0 .6rem; }
+.rank-site-preview { display: flex; flex-direction: column; padding: 0; }
+.rank-site-preview p { margin: .75rem 1rem; }
+.rank-site-preview p button { margin-inline-start: .5rem; }
+.rank-site-preview iframe { width: 100%; flex: 1 1 34rem; min-height: 20rem; max-width: none; border: 0; }

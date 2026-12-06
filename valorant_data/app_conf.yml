@@ -1,6 +1,4 @@
 URL: https://www.esportstales.com/valorant/rank-distribution-and-percentage-of-players-by-tier
-SELECTOR: 'table'
-SUBSELECTOR: 'tbody tr'
 TABLE_NAME: 'Valorant_Ranks'
 LOGGING:
   LEVEL: 'info'
